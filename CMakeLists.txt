@@ -1,0 +1,29 @@
+cmake_minimum_required(VERSION 3.22)
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+project(Hawai100F VERSION 0.1.0 LANGUAGES C CXX)
+set(CMAKE_CXX_STANDARD 17)
+
+include(FetchContent)
+FetchContent_Declare(JUCE GIT_REPOSITORY https://github.com/juce-framework/JUCE.git GIT_TAG 9.0.7 GIT_SHALLOW TRUE)
+FetchContent_MakeAvailable(JUCE)
+
+juce_add_plugin(Hawai100F
+    PRODUCT_NAME "Hawai 100F"
+    COMPANY_NAME "ianv3nus"
+    PLUGIN_MANUFACTURER_CODE Ianv
+    PLUGIN_CODE H10f
+    FORMATS VST3 Standalone
+    IS_SYNTH TRUE
+    NEEDS_MIDI_INPUT TRUE
+    VST3_CATEGORIES Instrument Synth)
+
+target_sources(Hawai100F PRIVATE src/Plugin.cpp)
+target_compile_definitions(Hawai100F PUBLIC
+    JUCE_ASIO=1
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    JUCE_VST3_CAN_REPLACE_VST2=0
+    JUCE_DISPLAY_SPLASH_SCREEN=0)
+target_link_libraries(Hawai100F
+    PRIVATE juce::juce_audio_utils
+    PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
