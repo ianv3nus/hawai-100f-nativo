@@ -59,8 +59,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout layout() {
         l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID { c.id, 1 }, c.name, c.values, d.*c.field));
     for (auto& n : numbers()) {
         juce::NormalisableRange<float> range(n.min, n.max);
-        range.setSkewForCentre(n.centre == 0 ? (n.min + n.max) * 0.5f : n.centre);
-        l.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID { n.id, 1 }, n.name, range, (float) (d.*n.field)));
+        if (n.centre > 0) range.setSkewForCentre(n.centre);
+        l.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID { n.id, 1 }, n.name, range, (float) (d.*n.field),
+            juce::AudioParameterFloatAttributes().withStringFromValueFunction(
+                [] (float v, int) { return juce::String(v, std::abs(v) >= 100 ? 0 : 3); })));
     }
     l.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID { "antiClip", 1 }, "Anti-clip limiter", true));
     return l;
