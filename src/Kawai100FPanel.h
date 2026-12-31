@@ -19,7 +19,7 @@ public:
 
         struct Item { const char* id; float x; float top; float bottom; juce::Colour cap; };
         // Coordinates are in the rectified 1400 x 465 photograph.
-        static constexpr Item items[] {
+        static const Item items[] {
             { "env1Attack", 169.0f, 91.0f, 190.0f, juce::Colour(0xffaeb7b9) },
             { "env1Decay",  239.0f, 91.0f, 190.0f, juce::Colour(0xffaeb7b9) },
             { "env2Attack", 438.0f, 91.0f, 190.0f, juce::Colour(0xffaeb7b9) },
