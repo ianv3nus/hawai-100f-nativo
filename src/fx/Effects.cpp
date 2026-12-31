@@ -79,11 +79,14 @@ void Effects::tick(double ms) {
 // Applies everything the script asked for in one go, between two audio blocks.
 void Effects::commit() {
     if (commands.empty() && ! topologyChanged) return;
-    const juce::ScopedLock al(audioLock);
-    for (auto& c : commands) c();
-    commands.clear();
-    if (topologyChanged) graph->compile();
-    topologyChanged = false;
+    {
+        const juce::ScopedLock al(audioLock);
+        for (auto& c : commands) c();
+        commands.clear();
+        if (topologyChanged) graph->compile();
+        topologyChanged = false;
+    }
+    trash.clear();
 }
 
 void Effects::process(const float* mono, float* left, float* right, int numSamples) {
@@ -120,6 +123,8 @@ void Effects::registerNative() {
         else if (type == "merger") node = std::make_unique<MergerNode>();
         else if (type == "convolver") node = std::make_unique<ConvolverNode>();
         else if (type == "compressor") node = std::make_unique<CompressorNode>();
+        else if (type == "phaser") { auto p = std::make_unique<PhaserNode>(); p->fx.prepare(sr); node = std::move(p); }
+        else if (type == "flanger") { auto p = std::make_unique<FlangerNode>(); p->fx.prepare(sr); node = std::move(p); }
         else { auto p = std::make_unique<Ps3Node>(); p->ps3.prepare(sr); node = std::move(p); }
         node->sr = sr;
         const int id = nextId++;
@@ -128,6 +133,33 @@ void Effects::registerNative() {
         auto holder = std::make_shared<std::unique_ptr<Node>>(std::move(node));
         queue([this, id, holder] { graph->nodes[id] = std::move(*holder); });
         return id;
+    });
+
+    // Removes a discarded node. It is freed after the audio lock is released (see commit).
+    n->setMethod("destroy", [this] (Args a) -> juce::var {
+        const int id = a.arguments[0];
+        if (staged.erase(id) == 0) return {};
+        queue([this, id] {
+            for (auto& [other, node] : graph->nodes) {
+                for (auto& port : node->inputs) removeSource(port, id);
+                for (auto& [pn, p] : node->params) removeSource(p.inputs, id);
+            }
+            auto found = graph->nodes.find(id);
+            if (found != graph->nodes.end()) { trash.push_back(std::move(found->second)); graph->nodes.erase(found); }
+        });
+        topologyChanged = true;
+        return {};
+    });
+
+    n->setMethod("mod", [this] (Args a) -> juce::var {
+        Node* dest = &node(a.arguments[0]);
+        std::vector<double> v;
+        for (int i = 1; i < a.numArguments; ++i) v.push_back(a.arguments[i]);
+        queue([dest, v] {
+            if (dest->type == Type::Phaser && v.size() == Phaser::N) static_cast<PhaserNode*>(dest)->fx.setParams(v.data());
+            if (dest->type == Type::Flanger && v.size() == Flanger::N) static_cast<FlangerNode*>(dest)->fx.setParams(v.data());
+        });
+        return {};
     });
 
     n->setMethod("connect", [this] (Args a) -> juce::var {

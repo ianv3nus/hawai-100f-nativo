@@ -34,7 +34,10 @@ class Node {
     this.id = fixedId || native.create(type, arg);
   }
   param(name: string, initial: number) { this[name] = new Param(this.id, name, initial); return this; }
+  dead = false;
+  destroy() { if (!this.dead) { this.dead = true; native.destroy(this.id); } }
   connect(dest: any, output = 0, input = 0) {
+    if (this.dead || dest.dead) return dest;
     if (dest instanceof Param) native.connectParam(this.id, output, dest.node, dest.name);
     else native.connect(this.id, output, dest.id, input);
     return dest;
@@ -88,13 +91,26 @@ function makeContext(sampleRate: number) {
   return ctx;
 }
 
+const worklets: Record<string, string> = {
+  'boss-ps3-processor': 'ps3',
+  'kawai-phaser-processor': 'phaser',
+  'kawai-flanger-processor': 'flanger',
+};
+const or = (v: any) => (v === undefined ? -1 : Number(v));
+
 g.AudioWorkletNode = class extends Node {
   port: { postMessage: (m: any) => void };
-  constructor(ctx: any) {
-    super(ctx, 'ps3');
+  constructor(ctx: any, name: string) {
+    const type = worklets[name];
+    if (!type) throw new Error(`Unknown worklet ${name}`);
+    super(ctx, type);
     this.port = {
       postMessage: (m: any) => {
-        if (m.type === 'params') native.ps3(this.id, m.mode, m.balance, m.feedback, m.delayTime, m.pitchA, m.pitchB, m.exp);
+        if (m.type !== 'params' || this.dead) return;
+        if (type === 'ps3') native.ps3(this.id, m.mode, m.balance, m.feedback, m.delayTime, m.pitchA, m.pitchB, m.exp);
+        else if (type === 'phaser')
+          native.mod(this.id, m.stages, +m.biPhase, +m.invertR, m.rateHz, or(m.rate2Hz), m.depthHz, or(m.depth2Hz), m.feedback, m.q, m.baseStartL, m.baseStartR, m.baseStep, m.dry, m.wet);
+        else native.mod(this.id, m.rateHz, m.baseSec, m.depthSec, m.fbL, m.fbR, m.dry, m.wet, +m.invertR, or(m.dampHz));
       },
     };
   }

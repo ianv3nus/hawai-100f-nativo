@@ -38,6 +38,7 @@ private:
     std::unique_ptr<juce::JavascriptEngine> engine;
     std::unique_ptr<Graph> graph;
     std::map<int, Node*> staged;
+    std::vector<std::unique_ptr<Node>> trash;
     std::vector<std::function<void()>> commands;
     std::map<std::string, std::shared_ptr<const Impulse>> impulses;
     juce::var defs;

@@ -2,6 +2,7 @@
 #pragma once
 #include "Convolver.h"
 #include "Impulse.h"
+#include "Mod.h"
 #include "Ps3.h"
 #include <array>
 #include <map>
@@ -43,7 +44,7 @@ struct Param {
     }
 };
 
-enum class Type { Gain, Biquad, Delay, Shaper, Osc, Splitter, Merger, Compressor, Convolver, Ps3 };
+enum class Type { Gain, Biquad, Delay, Shaper, Osc, Splitter, Merger, Compressor, Convolver, Ps3, Phaser, Flanger };
 
 struct Node {
     Type type;
@@ -339,6 +340,18 @@ struct Ps3Node : Node {
         ps3.process(in[0].data[0], in[0].data[1], outputs[0].data[0], outputs[0].data[1], BLOCK);
     }
 };
+
+// Phaser and flanger: stereo in, stereo out.
+template <class Fx, Type T> struct ModNode : Node {
+    Fx fx;
+    ModNode() : Node(T, 1, 1) { explicitChannels = 2; }
+    void process(const std::vector<Bus>& in) override {
+        outputs[0].channels = 2;
+        fx.process(in[0].data[0], in[0].data[1], outputs[0].data[0], outputs[0].data[1], BLOCK);
+    }
+};
+using PhaserNode = ModNode<Phaser, Type::Phaser>;
+using FlangerNode = ModNode<Flanger, Type::Flanger>;
 
 // Node 1 is the input (a gain fed by the synth), node 2 the destination.
 class Graph {

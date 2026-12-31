@@ -6,7 +6,9 @@ export function impulseCacheKey(sr: number, kind: Rv4ImpulseKind, revTimeNorm: n
 }
 
 export function generateImpulseSamples(sr: number, kind: Rv4ImpulseKind, rev: number, damp: number, lightMode = false, mono = false) {
-  const desc = { kind, rev, damp, lightMode, mono };
+  // Same 0.1 steps as the web version, so a knob position always gives the same reverb.
+  const q = (x: number) => Math.round(Math.min(1, Math.max(0, x)) * 10) / 10;
+  const desc = { kind, rev: q(rev), damp: q(damp), lightMode, mono };
   const channels = mono ? 1 : 2;
   return { key: impulseCacheKey(sr, kind, rev, damp, lightMode, mono), sr, length: 1, channels, data: [desc, desc] as any[], genMs: 0 };
 }
