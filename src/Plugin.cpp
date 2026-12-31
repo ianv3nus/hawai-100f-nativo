@@ -1,6 +1,7 @@
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "Limiter.h"
 #include "Presets.h"
+#include "fx/Effects.h"
 
 namespace {
 using hawai::Params;
@@ -85,7 +86,7 @@ public:
     const juce::String getName() const override { return "Hawai 100F"; }
     bool acceptsMidi() const override { return true; }
     bool producesMidi() const override { return false; }
-    double getTailLengthSeconds() const override { return 3.0; }
+    double getTailLengthSeconds() const override { return 8.0; }
 
     bool isBusesLayoutSupported(const BusesLayout& l) const override {
         const auto in = l.getMainInputChannelSet();
@@ -94,7 +95,13 @@ public:
             && (in.isDisabled() || in == juce::AudioChannelSet::mono() || in == juce::AudioChannelSet::stereo());
     }
 
-    void prepareToPlay(double sampleRate, int) override {
+    void prepareToPlay(double sampleRate, int blockSize) override {
+        effects.prepare(sampleRate);
+        setLatencySamples(effects.setBlockSize(blockSize));
+        maxBlock = juce::jmax(128, blockSize);
+        dry.assign((size_t) maxBlock, 0.0f);
+        left.assign((size_t) maxBlock, 0.0f);
+        right.assign((size_t) maxBlock, 0.0f);
         voice.prepare(sampleRate, current());
         limiter.prepare(sampleRate);
         keyboard.reset();
@@ -112,22 +119,31 @@ public:
         const int outs = getTotalNumOutputChannels();
 
         auto event = midi.cbegin();
-        int pos = 0;
-        while (pos < total) {
-            while (event != midi.cend() && (*event).samplePosition <= pos) { handle((*event).getMessage()); ++event; }
-            // 128-sample slices like the web worklet, cut short at the next MIDI event.
-            int len = std::min(128, total - pos);
-            if (event != midi.cend()) len = std::min(len, std::max(1, (*event).samplePosition - pos));
-            // Input and output share the buffer, so copy the input before writing.
-            if (hasInput) juce::FloatVectorOperations::copy(ext, buffer.getReadPointer(0, pos), len);
-            voice.process(mono, len, hasInput ? ext : nullptr);
-            for (int n = 0; n < len; ++n) {
-                float s = std::isfinite(mono[n]) ? juce::jlimit(-4.0f, 4.0f, mono[n]) : 0.0f;
-                s *= gain();
-                mono[n] = limit ? limiter.process(s) : s;
+        // Hosts may exceed the announced block size: work through it in pieces that fit.
+        for (int start = 0; start < total; start += maxBlock) {
+            const int count = std::min(maxBlock, total - start);
+            int pos = 0;
+            while (pos < count) {
+                while (event != midi.cend() && (*event).samplePosition <= start + pos) { handle((*event).getMessage()); ++event; }
+                // 128-sample slices like the web worklet, cut short at the next MIDI event.
+                int len = std::min(128, count - pos);
+                if (event != midi.cend()) len = std::min(len, std::max(1, (*event).samplePosition - start - pos));
+                // Input and output share the buffer, so copy the input before writing.
+                if (hasInput) juce::FloatVectorOperations::copy(ext, buffer.getReadPointer(0, start + pos), len);
+                voice.process(dry.data() + pos, len, hasInput ? ext : nullptr);
+                pos += len;
             }
-            for (int ch = 0; ch < outs; ++ch) buffer.copyFrom(ch, pos, mono, len);
-            pos += len;
+            for (int n = 0; n < count; ++n)
+                dry[(size_t) n] = std::isfinite(dry[(size_t) n]) ? juce::jlimit(-4.0f, 4.0f, dry[(size_t) n]) : 0.0f;
+
+            effects.process(dry.data(), left.data(), right.data(), count);
+
+            for (int n = 0; n < count; ++n) {
+                float l = left[(size_t) n] * gain(), r = right[(size_t) n] * gain();
+                if (limit) limiter.process(l, r);
+                if (outs == 1) buffer.setSample(0, start + n, 0.5f * (l + r));
+                else { buffer.setSample(0, start + n, l); buffer.setSample(1, start + n, r); }
+            }
         }
         while (event != midi.cend()) { handle((*event).getMessage()); ++event; }
     }
@@ -148,6 +164,7 @@ public:
     void getStateInformation(juce::MemoryBlock& data) override {
         auto tree = state.copyState();
         tree.setProperty("program", program, nullptr);
+        tree.setProperty("fx", effects.getState(), nullptr);
         if (auto xml = tree.createXml()) copyXmlToBinary(*xml, data);
     }
     void setStateInformation(const void* data, int size) override {
@@ -155,6 +172,8 @@ public:
             if (xml->hasTagName(state.state.getType())) {
                 auto tree = juce::ValueTree::fromXml(*xml);
                 program = juce::jlimit(0, hawai::NUM_PRESETS - 1, (int) tree.getProperty("program", 0));
+                const auto fxState = tree.getProperty("fx").toString();
+                if (fxState.isNotEmpty()) effects.call("setState", { fxState });
                 state.replaceState(tree);
             }
     }
@@ -163,6 +182,7 @@ public:
     juce::AudioProcessorEditor* createEditor() override;
 
     juce::MidiKeyboardState keyboard;
+    fx::Effects effects;
 
 private:
     Params current() const {
@@ -188,37 +208,58 @@ private:
     std::atomic<float>* antiClip = nullptr;
     hawai::Voice voice;
     hawai::Limiter limiter;
-    float mono[128] {}, ext[128] {};
+    std::vector<float> dry, left, right;
+    float ext[128] {};
+    int maxBlock = 128;
     int program = 0;
 };
 
-// First-stage panel: preset list, every control, and a playable keyboard.
+#include "EffectsPanel.h"
+
+// First-stage panel: the synth controls, the pedalboard, the RV-4 and a playable keyboard.
 class HawaiEditor : public juce::AudioProcessorEditor {
 public:
     explicit HawaiEditor(HawaiProcessor& p)
         : AudioProcessorEditor(p), processor(p), controls(p),
-          keys(p.keyboard, juce::MidiKeyboardComponent::horizontalKeyboard) {
+          keys(p.keyboard, juce::MidiKeyboardComponent::horizontalKeyboard), pedals(p.effects), rack(p.effects) {
         for (int i = 0; i < p.getNumPrograms(); ++i) presets.addItem(p.getProgramName(i), i + 1);
         presets.setSelectedId(p.getCurrentProgram() + 1, juce::dontSendNotification);
         presets.onChange = [this] { processor.setCurrentProgram(presets.getSelectedId() - 1); };
-        addAndMakeVisible(presets);
-        addAndMakeVisible(controls);
+        synth.addAndMakeVisible(presets);
+        synth.addAndMakeVisible(controls);
+        synth.onResize = [this] {
+            auto area = synth.getLocalBounds().reduced(8);
+            presets.setBounds(area.removeFromTop(28));
+            controls.setBounds(area.withTrimmedTop(8));
+        };
+        const juce::Colour back(0xff1b222c);
+        tabs.addTab("Sinte", back, &synth, false);
+        tabs.addTab("Pedalera", back, &pedals, false);
+        tabs.addTab("RV-4", back, &rack, false);
+        addAndMakeVisible(tabs);
         addAndMakeVisible(keys);
         setResizable(true, true);
-        setSize(640, 700);
+        setSize(900, 700);
     }
     void paint(juce::Graphics& g) override { g.fillAll(juce::Colour(0xff0d1014)); }
     void resized() override {
-        auto area = getLocalBounds().reduced(8);
-        presets.setBounds(area.removeFromTop(28));
+        auto area = getLocalBounds();
         keys.setBounds(area.removeFromBottom(90));
-        controls.setBounds(area.reduced(0, 8));
+        tabs.setBounds(area);
     }
 private:
+    struct Page : juce::Component {
+        std::function<void()> onResize;
+        void resized() override { if (onResize) onResize(); }
+    };
     HawaiProcessor& processor;
+    Page synth;
     juce::ComboBox presets;
     juce::GenericAudioProcessorEditor controls;
     juce::MidiKeyboardComponent keys;
+    PedalPanel pedals;
+    RackPanel rack;
+    juce::TabbedComponent tabs { juce::TabbedButtonBar::TabsAtTop };
 };
 
 juce::AudioProcessorEditor* HawaiProcessor::createEditor() { return new HawaiEditor(*this); }

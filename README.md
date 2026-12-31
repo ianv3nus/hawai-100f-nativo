@@ -2,7 +2,11 @@
 
 Versión nativa (C++/JUCE) del sinte web: VST3 y programa para Windows con ASIO. Android más adelante.
 
-Etapa actual: solo el sinte (sin pedalera ni RV-4), con un panel provisorio.
+Etapa actual: sinte, pedalera y RV-4, con un panel provisorio.
+
+Los efectos ejecutan el mismo código que la web (`web/`), sobre las piezas de audio reescritas en C++ (`src/fx/`).
+Para traer cambios de la web: `node tools/bundle.mjs <repo-web>`.
+Las perillas de los efectos se guardan con el proyecto, pero todavía no se pueden automatizar desde el DAW.
 
 ## Instalar
 - `Hawai100F.exe`: se abre directo. En *Options > Audio/MIDI settings* elegí ASIO y tu teclado MIDI.
