@@ -250,7 +250,9 @@ public:
     void paint(juce::Graphics& g) override { g.fillAll(juce::Colour(0xff090c10)); }
     void resized() override {
         auto area = getLocalBounds();
-        auto keyArea = area.removeFromBottom(132);\n        keys.setKeyWidth((float)keyArea.getWidth() / 37.0f);\n        keys.setBounds(keyArea);
+        auto keyArea = area.removeFromBottom(132);
+        keys.setKeyWidth((float)keyArea.getWidth() / 37.0f);
+        keys.setBounds(keyArea);
         tabs.setBounds(area);
     }
 private:
