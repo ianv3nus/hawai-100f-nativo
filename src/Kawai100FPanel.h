@@ -89,8 +89,9 @@ public:
             const auto& d = sliderDefs[i];
             auto card = baseCards[d.card];
             const int x = card.getX() + 18 + d.slot * 104;
-            const int y = card.getY() + 43;
-            sliders[i]->setBounds(scaleRect({x, y, 78, 140}));
+            const int y = card.getY() + 48;
+            sliderLabels[i]->setBounds(scaleRect({x - 5, card.getY() + 33, 88, 14}));
+            sliders[i]->setBounds(scaleRect({x, y, 78, 135}));
         }
         for (size_t i=0; i<combos.size(); ++i)
         {
@@ -162,6 +163,13 @@ private:
             s->setLookAndFeel(&faderLook);
             s->setMouseCursor(juce::MouseCursor::PointingHandCursor);
             s->setTooltip(d.label);
+            auto label = std::make_unique<juce::Label>();
+            label->setText(d.label, juce::dontSendNotification);
+            label->setFont(juce::Font(juce::FontOptions(8.5f, juce::Font::bold)));
+            label->setJustificationType(juce::Justification::centred);
+            label->setColour(juce::Label::textColourId, juce::Colour(0xffc4cbcd));
+            addAndMakeVisible(*label);
+            sliderLabels.push_back(std::move(label));
             addAndMakeVisible(*s);
             sliderAttachments.push_back(std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(apvts, d.id, *s));
             sliders.push_back(std::move(s));
@@ -195,6 +203,7 @@ private:
     juce::AudioProcessorValueTreeState& apvts;
     FaderLook faderLook;
     std::vector<std::unique_ptr<juce::Slider>> sliders;
+    std::vector<std::unique_ptr<juce::Label>> sliderLabels;
     std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>> sliderAttachments;
     std::vector<std::unique_ptr<juce::ComboBox>> combos;
     std::vector<std::unique_ptr<juce::Label>> choiceLabels;
