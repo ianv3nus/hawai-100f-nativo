@@ -36,4 +36,4 @@ if(HAWAI_TESTS)
     target_sources(fxrender PRIVATE tests/fxrender.cpp src/fx/Effects.cpp)
     target_compile_definitions(fxrender PRIVATE JUCE_USE_CURL=0 JUCE_WEB_BROWSER=0)
     target_link_libraries(fxrender PRIVATE HawaiScript juce::juce_dsp juce::juce_javascript juce::juce_events juce::juce_recommended_config_flags)
-endif
+endif()
