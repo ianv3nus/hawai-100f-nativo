@@ -17,7 +17,7 @@ juce_add_plugin(Hawai100F
     NEEDS_MIDI_INPUT TRUE
     VST3_CATEGORIES Instrument Synth)
 
-juce_add_binary_data(HawaiScript SOURCES web/dsp.js src/assets/kawai100f_panel.png)
+juce_add_binary_data(HawaiScript SOURCES web/dsp.js)
 
 target_sources(Hawai100F PRIVATE src/Plugin.cpp src/Kawai100FPanel.h src/fx/Effects.cpp)
 target_compile_definitions(Hawai100F PUBLIC
@@ -36,4 +36,4 @@ if(HAWAI_TESTS)
     target_sources(fxrender PRIVATE tests/fxrender.cpp src/fx/Effects.cpp)
     target_compile_definitions(fxrender PRIVATE JUCE_USE_CURL=0 JUCE_WEB_BROWSER=0)
     target_link_libraries(fxrender PRIVATE HawaiScript juce::juce_dsp juce::juce_javascript juce::juce_events juce::juce_recommended_config_flags)
-endif()
+endif

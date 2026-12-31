@@ -218,9 +218,9 @@ private:
 #include "EffectsPanel.h"
 #include "Kawai100FPanel.h"
 
-// The Sinte tab is a photographic recreation of the original Kawai 100F panel.
-// The 18 live faders are layered over the photographed controls and attached to
-// the processor's existing APVTS parameters. Pedalera and RV-4 remain unchanged.
+// The Sinte tab is a fully vector-drawn, interactive Kawai 100F control surface.
+// Every synth parameter is exposed on the faceplate and attached to the APVTS.
+// Pedalera, RV-4 and the MIDI keyboard remain available.
 class HawaiEditor : public juce::AudioProcessorEditor {
 public:
     explicit HawaiEditor(HawaiProcessor& p)
@@ -231,9 +231,9 @@ public:
         synth.addAndMakeVisible(controls);
         synth.onResize = [this] {
             auto area = synth.getLocalBounds().toFloat().reduced(8.0f);
-            const float scale = juce::jmin(area.getWidth() / 1400.0f, area.getHeight() / 465.0f);
+            const float scale = juce::jmin(area.getWidth() / 1400.0f, area.getHeight() / 700.0f);
             const int w = juce::roundToInt(1400.0f * scale);
-            const int h = juce::roundToInt(465.0f * scale);
+            const int h = juce::roundToInt(700.0f * scale);
             controls.setBounds((synth.getWidth() - w) / 2, (synth.getHeight() - h) / 2, w, h);
         };
         tabs.addTab("Sinte", back, &synth, false);
