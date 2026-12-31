@@ -238,9 +238,9 @@ struct MergerNode : Node {
     }
 };
 
-// Look-ahead soft-knee compressor with the automatic make-up gain of DynamicsCompressorNode.
+// Port of the browser's DynamicsCompressorNode (look-ahead, soft knee, adaptive release).
 struct CompressorNode : Node {
-    double env = 0;
+    double detector = 0, gainState = 1, maxAttackDiff = -1, rate = 1, scaledDesired = 1;
     std::vector<float> look[2];
     int pos = 0;
     CompressorNode() : Node(Type::Compressor, 1, 1) {
@@ -273,19 +273,45 @@ struct CompressorNode : Node {
     double saturate(double x) const {
         return toDb(x) < kneeDb ? kneeCurve(x, k) : toLin(yKneeDb + slope * (toDb(x) - kneeDb));
     }
+    // Envelope speed for the next 32 samples.
+    void updateRate(double attackFrames, double releaseFrames) {
+        const double pi2 = 1.5707963267948966;
+        scaledDesired = std::asin(std::clamp(detector, 0.0, 1.0)) / pi2;
+        const bool releasing = scaledDesired > gainState;
+        double diff = scaledDesired > 0 ? toDb(gainState / scaledDesired) : (releasing ? -1 : 1);
+        if (releasing) {
+            maxAttackDiff = -1;
+            const double x = 0.25 * (std::clamp(diff, -12.0, 0.0) + 12);
+            const double y1 = releaseFrames * 0.09, y2 = releaseFrames * 0.16, y3 = releaseFrames * 0.42, y4 = releaseFrames * 0.98;
+            const double a = 0.9999999999999998 * y1 + 1.8432219684323923e-16 * y2 - 1.9373394351676423e-16 * y3 + 8.824516011816245e-18 * y4;
+            const double b = -1.5788320352845888 * y1 + 2.3305837032074286 * y2 - 0.9141194204840429 * y3 + 0.1623677525612032 * y4;
+            const double c = 0.5334142869106424 * y1 - 1.272736789213631 * y2 + 0.9258856042207512 * y3 - 0.18656310191776226 * y4;
+            const double d = 0.08783463138207234 * y1 - 0.1694162967925622 * y2 + 0.08588057951595272 * y3 - 0.00429891410546283 * y4;
+            const double e = -0.042416883008123074 * y1 + 0.1115693827987602 * y2 - 0.09764676325265872 * y3 + 0.028494263462021576 * y4;
+            const double frames = a + b * x + c * x * x + d * x * x * x + e * x * x * x * x;
+            rate = toLin(5.0 / frames);
+        } else {
+            if (maxAttackDiff == -1 || maxAttackDiff < diff) maxAttackDiff = diff;
+            rate = 1 - std::pow(0.25 / std::max(0.5, maxAttackDiff), 1 / attackFrames);
+        }
+    }
     void process(const std::vector<Bus>& in) override {
         const int n = (int) (0.006 * sr);
         if ((int) look[0].size() != n) for (auto& l : look) l.assign((size_t) n, 0.0f);
         shape(p("threshold", 0), std::max(0.0f, p("knee", 0)), std::max(1.0f, p("ratio", 0)));
-        const double atk = 1 - std::exp(-1 / (std::max(0.001f, p("attack", 0)) * sr));
-        const double rel = 1 - std::exp(-1 / (std::max(0.001f, p("release", 0)) * sr));
+        const double attackFrames = std::max(0.001f, p("attack", 0)) * sr, releaseFrames = p("release", 0) * sr;
+        const double satFrames = 0.0025 * sr;
         const double makeup = std::pow(1 / saturate(1.0), 0.6);
         outputs[0].channels = 2;
         for (int i = 0; i < BLOCK; ++i) {
+            if (i % 32 == 0) updateRate(attackFrames, releaseFrames);
+            if (rate < 1) gainState += (scaledDesired - gainState) * rate;
+            else gainState = std::min(1.0, gainState * rate);
             const double peak = std::max(std::abs(in[0].data[0][i]), std::abs(in[0].data[1][i]));
-            const double want = peak > 1e-6 ? toDb(saturate(peak) / peak) : 0;
-            env += (want - env) * (want < env ? atk : rel);
-            const float gain = (float) (toLin(env) * makeup);
+            const double attenuation = peak <= 0.0001 ? 1.0 : saturate(peak) / peak;
+            const double detectorRate = attenuation > detector ? toLin(std::max(2.0, -toDb(attenuation)) / satFrames) - 1 : 1;
+            detector = std::min(1.0, detector + (attenuation - detector) * detectorRate);
+            const float gain = (float) (makeup * std::sin(1.5707963267948966 * gainState));
             for (int c = 0; c < 2; ++c) {
                 outputs[0].data[c][i] = look[c][(size_t) pos] * gain;
                 look[c][(size_t) pos] = in[0].data[c][i];
