@@ -54,7 +54,7 @@ public:
                 const auto& list = effects.definitions()["pedals"];
                 effects.call("pedal", { i, chosen < 0 ? juce::var("none") : list[chosen]["id"] });
                 // Rebuild once the combo has finished handling its own event.
-                juce::MessageManager::callAsync([safe = juce::Component::SafePointer<PedalPanel>(this)] { if (safe != nullptr) safe->rebuild(); });
+                rebuildLater();
             };
             addAndMakeVisible(*s.pedal);
             if (def.isVoid()) continue;
@@ -102,6 +102,12 @@ public:
     }
 
 private:
+    // Deferred, so the control that triggered it has finished with its own event.
+    // (Kept out of the lambdas: MSVC cannot capture `this` this way from inside one.)
+    void rebuildLater() {
+        juce::Component::SafePointer<PedalPanel> safe(this);
+        juce::MessageManager::callAsync([safe] { if (safe != nullptr) safe->rebuild(); });
+    }
     struct Slot {
         std::unique_ptr<juce::ComboBox> pedal, mode;
         std::unique_ptr<juce::ToggleButton> on;
@@ -130,7 +136,7 @@ public:
         light = addToggle("Modo liviano", (bool) state["light"], [this] (bool on) { effects.call("setLight", { on }); });
         program = addCombo(defs["programs"], "name", rv["programId"].toString(), [this] (const juce::var& id) {
             effects.call("rvProgram", { id });
-            juce::MessageManager::callAsync([safe = juce::Component::SafePointer<RackPanel>(this)] { if (safe != nullptr) safe->rebuild(); });
+            rebuildLater();
         });
         routing = addCombo(defs["routing"], "label", rv["routing"].toString(), [this] (const juce::var& id) { effects.call("rvSet", { "routing", id }); });
         mix = addKnob("MIX", rv["masterMix"], [this] (double v) { effects.call("rvSet", { "masterMix", v }); });
@@ -147,7 +153,7 @@ public:
             s.algorithm = addCombo(defs["algorithms"], "name", algorithm, [this, i] (const juce::var& id) {
                 effects.call("rvSection", { i, "algorithm", id });
                 effects.call("rvSection", { i, "bypassed", id.toString() == "OFF" });
-                juce::MessageManager::callAsync([safe = juce::Component::SafePointer<RackPanel>(this)] { if (safe != nullptr) safe->rebuild(); });
+                rebuildLater();
             });
             const char* keys[] = { "time", "param2", "hiDamp", "lpf", "hpf", "width", "mix", "level" };
             const juce::String names[] = { def["timeLabel"].toString(), def["param2Label"].toString(), def["dampLabel"].toString(), "LPF", "HPF", "WIDTH", "MIX", "LEVEL" };
@@ -186,6 +192,12 @@ public:
     }
 
 private:
+    // Deferred, so the control that triggered it has finished with its own event.
+    // (Kept out of the lambdas: MSVC cannot capture `this` this way from inside one.)
+    void rebuildLater() {
+        juce::Component::SafePointer<RackPanel> safe(this);
+        juce::MessageManager::callAsync([safe] { if (safe != nullptr) safe->rebuild(); });
+    }
     template <typename T> T* keep(std::unique_ptr<T> c) {
         auto* raw = c.get();
         content.addAndMakeVisible(*raw);
