@@ -1,206 +1,172 @@
 #pragma once
-
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <array>
 #include <memory>
 #include <vector>
-#include <algorithm>
 
-// Vector-drawn Kawai 100F control surface. Every control is attached to the
-// processor APVTS; no bitmap panel is used as a background.
+// HAWAI 100F — vector faceplate. Control travel remains vertical;
+// the original-style slider caps are horizontal and wider than tall.
 class Kawai100FPanel final : public juce::Component
 {
 public:
-    explicit Kawai100FPanel(juce::AudioProcessorValueTreeState& state) : apvts(state)
+    explicit Kawai100FPanel(juce::AudioProcessorValueTreeState& s) : apvts(s)
     {
-        buildSliders();
-        buildChoices();
+        buildSliders(); buildChoices();
         addAndMakeVisible(antiClip);
         antiClip.setButtonText("ANTI-CLIP");
-        antiClip.setColour(juce::ToggleButton::textColourId, text);
-        antiClip.setColour(juce::ToggleButton::tickColourId, accent);
-        antiClip.setColour(juce::ToggleButton::tickDisabledColourId, muted);
-        antiClipAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(apvts, "antiClip", antiClip);
-        setSize(1400, 700);
+        antiClip.setColour(juce::ToggleButton::textColourId, ink);
+        antiClip.setColour(juce::ToggleButton::tickColourId, blue);
+        antiClipAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(apvts,"antiClip",antiClip);
+        setSize(1800,650);
     }
 
     void paint(juce::Graphics& g) override
     {
-        g.fillAll(bg);
-        auto bounds = getLocalBounds().toFloat();
-        g.setColour(juce::Colour(0xff252c32));
-        g.fillRoundedRectangle(bounds.reduced(7.0f), 12.0f);
+        g.fillAll(juce::Colour(0xff090b0d));
+        auto p=getLocalBounds().toFloat().reduced(5.0f);
+        g.setColour(juce::Colour(0xff25282a)); g.fillRoundedRectangle(p,5.0f);
+        g.setColour(juce::Colour(0xff090a0b)); g.fillRect(p.removeFromTop(62.0f));
+        g.setColour(blue); g.fillRect(10.0f,62.0f,(float)getWidth()-20.0f,3.0f);
+        g.setColour(ink); g.setFont(juce::Font(juce::FontOptions(30.0f,juce::Font::bold)));
+        g.drawText("HAWAI",28,12,175,38,juce::Justification::left);
+        g.setColour(blue); g.drawText("100F",194,12,110,38,juce::Justification::left);
+        g.setColour(juce::Colour(0xffc4c7c5)); g.setFont(juce::Font(juce::FontOptions(10.0f)));
+        g.drawText("MONOPHONIC ANALOG SYNTHESIZER",30,43,280,13,juce::Justification::left);
+        g.setColour(ink); g.setFont(juce::Font(juce::FontOptions(12.0f,juce::Font::bold)));
+        g.drawText("INIT PATCH",getWidth()/2-70,22,140,22,juce::Justification::centred);
+        g.setColour(blue); g.drawRoundedRectangle((float)getWidth()/2-95.0f,14.0f,190.0f,34.0f,3.0f,1.2f);
+        g.setColour(ink); g.setFont(juce::Font(juce::FontOptions(10.0f)));
+        g.drawText("SAVE     LOAD     SETTINGS",getWidth()-330,22,290,22,juce::Justification::centredRight);
 
-        // Header strip
-        auto header = bounds.reduced(7.0f).removeFromTop(66.0f);
-        g.setColour(juce::Colour(0xff171d22));
-        g.fillRoundedRectangle(header, 10.0f);
-        g.setColour(accent);
-        g.fillRoundedRectangle(header.removeFromLeft(6.0f), 3.0f);
-        g.setColour(juce::Colour(0xfff0eee7));
-        g.setFont(juce::Font(juce::FontOptions(24.0f, juce::Font::bold)));
-        g.drawText("KAWAI 100F", 30, 17, 250, 28, juce::Justification::left);
-        g.setColour(juce::Colour(0xff9ba5aa));
-        g.setFont(juce::Font(juce::FontOptions(10.5f, juce::Font::bold)));
-        g.drawText("POLYPHONIC SYNTHESIZER  /  ANALOG MODEL", 31, 43, 340, 15, juce::Justification::left);
-        g.setColour(accent.withAlpha(0.85f));
-        g.drawText("100F", getWidth() - 100, 20, 70, 26, juce::Justification::centredRight);
-
-        for (const auto& card : cards)
-        {
-            auto r = card.toFloat();
-            g.setColour(juce::Colour(0xff303940));
-            g.fillRoundedRectangle(r, 8.0f);
-            g.setColour(juce::Colour(0xff46525a));
-            g.drawRoundedRectangle(r, 8.0f, 1.0f);
-            auto title = r.removeFromTop(34.0f);
-            g.setColour(juce::Colour(0xff20282e));
-            g.fillRoundedRectangle(title, 7.0f);
-            g.fillRect(title.withTop(title.getBottom() - 7.0f));
-            g.setColour(cardAccent[(&card - cards.data()) % cardAccent.size()]);
-            g.fillRoundedRectangle(title.removeFromLeft(4.0f).reduced(0.0f, 7.0f), 2.0f);
-            g.setColour(juce::Colour(0xffe9e7df));
-            g.setFont(juce::Font(juce::FontOptions(12.0f, juce::Font::bold)));
-            g.drawText(cardTitles[(&card - cards.data()) % cardTitles.size()], r.getX() + 12.0f, r.getY() - 34.0f, 260.0f, 34.0f, juce::Justification::centredLeft);
+        // Original-style panel groups: blue section rules, white legends and dividers.
+        const Section sections[] = {
+          {"ENV I",18,82,250,242},{"ENV II",274,82,250,242},{"VCO",530,82,300,242},
+          {"AUDIO INPUT / NOISE",836,82,150,242},{"VCF",992,82,330,242},
+          {"VCA",1328,82,170,242},{"HPF",1504,82,150,242},{"POWER",1660,82,120,242},
+          {"VOLUME",18,332,190,285},{"PORTAMENTO",214,332,210,285},
+          {"LFO",430,332,240,285},{"DELAY VIB.",676,332,190,285},
+          {"VCO MODULATION",872,332,430,285},{"VCF MODULATION",1308,332,472,285}
+        };
+        for (const auto& s:sections) {
+            g.setColour(juce::Colour(0xff101315)); g.fillRect((float)s.x,(float)s.y,(float)s.w,(float)s.h);
+            g.setColour(juce::Colour(0xff596166)); g.drawRect((float)s.x,(float)s.y,(float)s.w,(float)s.h,1.0f);
+            g.setColour(blue); g.fillRect((float)s.x+10.0f,(float)s.y+28.0f,(float)s.w-20.0f,2.0f);
+            g.setColour(ink); g.setFont(juce::Font(juce::FontOptions(13.0f,juce::Font::bold)));
+            g.drawText(s.name,s.x+8,s.y+5,s.w-16,20,juce::Justification::centred);
         }
 
-        g.setColour(juce::Colour(0xff77838a));
-        g.setFont(juce::Font(juce::FontOptions(9.0f)));
-        g.drawText("HARDWARE-INSPIRED CONTROL LAYOUT  •  ALL PARAMETERS LIVE", 20, getHeight() - 19, getWidth() - 40, 12, juce::Justification::centred);
+        // White signal-flow paths and arrowheads are functional diagram artwork, not decoration.
+        g.setColour(juce::Colour(0xffe7e8e4));
+        g.drawLine(670,170,836,170,2.0f); arrow(g,836,170,1);
+        g.drawLine(986,170,992,170,2.0f); arrow(g,992,170,1);
+        g.drawLine(1322,170,1328,170,2.0f); arrow(g,1328,170,1);
+        g.drawLine(1498,170,1504,170,2.0f); arrow(g,1504,170,1);
+        g.drawLine(1654,170,1660,170,2.0f); arrow(g,1660,170,1);
+        g.drawLine(90,310,90,326,1.5f); arrow(g,90,310,-1);
+        g.drawLine(640,310,640,326,1.5f); arrow(g,640,310,-1);
+        g.drawLine(1100,310,1100,326,1.5f); arrow(g,1100,310,-1);
+        g.drawLine(1500,310,1500,326,1.5f); arrow(g,1500,310,-1);
+        g.drawLine(870,500,872,500,1.5f);
+        g.drawLine(1302,500,1308,500,1.5f);
+
+        g.setColour(juce::Colour(0xffaeb5b6)); g.setFont(juce::Font(juce::FontOptions(9.0f)));
+        g.drawText("LOW   64'   32'   16'   8'   4'   2'",550,112,260,15,juce::Justification::centred);
+        g.drawText("SAW / RECTANGLE",550,292,260,14,juce::Justification::centred);
+        g.drawText("KYBD TRIG  /  LFO TRIG",24,306,490,12,juce::Justification::centred);
+        g.drawText("EXP.P CV  •  LFO  •  ENV I  •  VCO",1320,590,445,14,juce::Justification::centred);
+        g.setColour(juce::Colour(0xffd34b42)); g.fillEllipse(1707,115,15,15);
+        g.setColour(ink); g.setFont(juce::Font(juce::FontOptions(9.0f,juce::Font::bold)));
+        g.drawText("POWER",1670,95,100,14,juce::Justification::centred);
+        g.setColour(juce::Colour(0xffc7c8c3)); g.drawRoundedRectangle(1700,145,30,66,3.0f,1.0f);
+        g.drawLine(1715,153,1715,175,2.0f);
+        g.setColour(juce::Colour(0xff8c9699)); g.setFont(juce::Font(juce::FontOptions(9.0f)));
+        g.drawText("HAWAI 100F  •  37-KEY MONOPHONIC SYNTHESIZER",20,getHeight()-17,getWidth()-40,12,juce::Justification::centred);
     }
 
     void resized() override
     {
-        const float sx = (float)getWidth() / 1400.0f;
-        const float sy = (float)getHeight() / 700.0f;
-        auto scaleRect = [sx, sy](juce::Rectangle<int> r) {
-            return juce::Rectangle<int>(juce::roundToInt(r.getX()*sx), juce::roundToInt(r.getY()*sy),
-                juce::roundToInt(r.getWidth()*sx), juce::roundToInt(r.getHeight()*sy));
-        };
-
-        const juce::Rectangle<int> baseCards[] = {
-            {16, 84, 676, 278}, {708, 84, 676, 278},
-            {16, 374, 676, 278}, {708, 374, 676, 278}
-        };
-        for (size_t i=0; i<cards.size(); ++i) cards[i] = scaleRect(baseCards[i]);
-
-        for (size_t i=0; i<sliders.size(); ++i)
-        {
-            const auto& d = sliderDefs[i];
-            auto card = baseCards[d.card];
-            const int x = card.getX() + 18 + d.slot * 104;
-            const int y = card.getY() + 48;
-            sliderLabels[i]->setBounds(scaleRect({x - 5, card.getY() + 33, 88, 14}));
-            sliders[i]->setBounds(scaleRect({x, y, 78, 135}));
+        const float sx=(float)getWidth()/1800.0f, sy=(float)getHeight()/650.0f;
+        auto R=[&](int x,int y,int w,int h){return juce::Rectangle<int>(juce::roundToInt(x*sx),juce::roundToInt(y*sy),juce::roundToInt(w*sx),juce::roundToInt(h*sy));};
+        for(size_t i=0;i<sliders.size();++i) {
+            const auto& d=sliderDefs[i]; auto r=R(d.x,d.y,58,168);
+            sliders[i]->setBounds(r);
+            sliderLabels[i]->setBounds(R(d.x-15,d.y-18,88,16));
         }
-        for (size_t i=0; i<combos.size(); ++i)
-        {
-            const auto& d = choiceDefs[i];
-            auto card = baseCards[d.card];
-            const int x = card.getX() + 18 + (d.slot % 3) * 210;
-            const int y = card.getY() + 196 + (d.slot / 3) * 39;
-            choiceLabels[i]->setBounds(scaleRect({x, y - 19, 194, 16}));
-            combos[i]->setBounds(scaleRect({x, y, 194, 25}));
+        for(size_t i=0;i<combos.size();++i) {
+            const auto& d=choiceDefs[i];
+            choiceLabels[i]->setBounds(R(d.x,d.y-17,d.w,14));
+            combos[i]->setBounds(R(d.x,d.y,d.w,23));
         }
-        antiClip.setBounds(scaleRect({1125, 28, 145, 25}));
+        antiClip.setBounds(R(1515,24,105,25));
     }
 
 private:
-    static constexpr juce::uint32 bgColour = 0xff171d22;
-    const juce::Colour bg { bgColour }, text { 0xffe8e6df }, muted { 0xff829097 }, accent { 0xffd34b42 };
-    const std::array<juce::Colour,4> cardAccent { juce::Colour(0xffd34b42), juce::Colour(0xffd0a34a), juce::Colour(0xff8da7ad), juce::Colour(0xffc2c5bb) };
-    const std::array<const char*,4> cardTitles { "VCO  /  MODULATION", "VCF  /  FILTER", "ENVELOPES", "VCA  /  OUTPUT" };
-
-    struct SliderDef { const char* id; const char* label; int card; int slot; };
+    struct Section { const char* name; int x,y,w,h; };
+    struct SliderDef { const char* id; const char* label; int x,y; };
+    struct ChoiceDef { const char* id; const char* label; int x,y,w; };
     static constexpr SliderDef sliderDefs[] = {
-        {"tune","TUNE",0,0}, {"portamento","PORTAMENTO",0,1}, {"lfoRate","LFO RATE",0,2},
-        {"delayVib","DELAY VIB",0,3}, {"vcoLfo","VCO LFO",0,4}, {"vcoEnv","VCO ENV",0,5},
-        {"cutoff","CUTOFF",1,0}, {"peak","PEAK",1,1}, {"hpf","HPF",1,2},
-        {"vcfExp","EXP",1,3}, {"vcfLfo","LFO",1,4}, {"vcfEnv","ENV I",1,5},
-        {"env1Attack","ATTACK I",2,0}, {"env1Decay","DECAY I",2,1},
-        {"env2Attack","ATTACK II",2,2}, {"env2Decay","DECAY II",2,3},
-        {"vcaGain","INITIAL GAIN",3,0}, {"volume","MASTER",3,1}, {"mainsAmount","HUM",3,2}
+      {"env1Attack","ATTACK",38,145},{"env1Decay","DECAY",145,145},
+      {"env2Attack","ATTACK",294,145},{"env2Decay","DECAY",401,145},
+      {"tune","TUNE",748,145},{"cutoff","CUTOFF",1080,145},{"peak","PEAK",1200,145},
+      {"vcaGain","GAIN",1385,145},{"hpf","CUT OFF",1545,145},
+      {"volume","VOLUME",82,435},{"portamento","PORTAMENTO",330,435},
+      {"lfoRate","FREQUENCY",485,435},{"delayVib","DELAY VIB.",730,435},
+      {"vcoLfo","LFO",930,435},{"vcoEnv","ENV",1045,435},{"vcfLfo","LFO",1190,435},
+      {"vcfEnv","ENV I",1390,435},{"vcfExp","EXP.P CV",1570,435}
     };
-    struct ChoiceDef { const char* id; const char* label; int card; int slot; };
     static constexpr ChoiceDef choiceDefs[] = {
-        {"source","SOURCE",0,0}, {"footage","RANGE",0,1}, {"vcoWave","WAVE",0,2},
-        {"portamentoMode","PORTAMENTO MODE",0,3}, {"vcoEnvSource","VCO ENV SOURCE",0,4}, {"lfoWave","LFO WAVE",0,5},
-        {"vcfModSource","MOD SOURCE",1,0}, {"topologyMode","FILTER MODE",1,1},
-        {"env1Mode","ENV I MODE",2,0}, {"env2Mode","ENV II MODE",2,1}, {"envTrigger","TRIGGER",2,2},
-        {"vcaModSource","VCA SOURCE",3,0}, {"mainsMode","MAINS",3,1}
+      {"source","SOURCE",550,245,115},{"footage","RANGE",550,125,115},
+      {"vcoWave","WAVEFORM",685,270,125},{"portamentoMode","MODE",235,435,70},
+      {"vcfModSource","VCF SOURCE",1010,245,270},{"lfoWave","WAVEFORM",535,565,115},
+      {"vcoEnvSource","VCO ENV SOURCE",900,565,160},{"envTrigger","TRIGGER",280,285,180},
+      {"env1Mode","ENV I MODE",28,270,205},{"env2Mode","ENV II MODE",285,270,205},
+      {"topologyMode","FILTER MODE",1020,270,240},{"vcaModSource","VCA SOURCE",1360,270,120},
+      {"mainsMode","MAINS MODE",1680,565,90}
     };
 
-    class FaderLook final : public juce::LookAndFeel_V4
-    {
+    class FaderLook final : public juce::LookAndFeel_V4 {
     public:
-        void drawLinearSlider(juce::Graphics& g, int x, int y, int w, int h, float pos, float, float,
-                              juce::Slider::SliderStyle, juce::Slider&) override
-        {
-            const float cx = x + w*0.5f;
-            auto track = juce::Rectangle<float>(cx-2.0f, (float)y+7.0f, 4.0f, (float)h-30.0f);
-            g.setColour(juce::Colour(0xff161c20)); g.fillRoundedRectangle(track, 2.0f);
-            g.setColour(juce::Colour(0xff59666d)); g.drawRoundedRectangle(track, 2.0f, 1.0f);
-            g.setColour(juce::Colour(0xffd34b42).withAlpha(0.7f));
-            g.fillRoundedRectangle({cx-1.0f, pos, 2.0f, track.getBottom()-pos}, 1.0f);
-            juce::Rectangle<float> cap(cx-18.0f, pos-8.0f, 36.0f, 16.0f);
-            g.setColour(juce::Colours::black.withAlpha(0.55f)); g.fillRoundedRectangle(cap.translated(1.0f,2.0f), 3.0f);
-            g.setColour(juce::Colour(0xffc8c9c3)); g.fillRoundedRectangle(cap, 3.0f);
-            g.setColour(juce::Colour(0xfff2f0e9)); g.drawLine(cap.getX()+4.0f, cap.getY()+3.0f, cap.getRight()-4.0f, cap.getY()+3.0f, 1.0f);
-            g.setColour(juce::Colour(0xff5d6669)); g.drawLine(cap.getX()+4.0f, cap.getCentreY(), cap.getRight()-4.0f, cap.getCentreY(), 1.0f);
-        }
+      void drawLinearSlider(juce::Graphics& g,int x,int y,int w,int h,float pos,float,float,juce::Slider::SliderStyle,juce::Slider&) override {
+        const float cx=x+w*0.5f;
+        juce::Rectangle<float> track(cx-2.0f,(float)y+5.0f,4.0f,(float)h-12.0f);
+        g.setColour(juce::Colour(0xff050607)); g.fillRoundedRectangle(track,2.0f);
+        g.setColour(juce::Colour(0xff8b9292)); g.drawRoundedRectangle(track,2.0f,0.8f);
+        // Wide, low cap; vertical travel is unchanged.
+        juce::Rectangle<float> cap(cx-22.0f,pos-7.0f,44.0f,14.0f);
+        g.setColour(juce::Colours::black.withAlpha(0.7f)); g.fillRoundedRectangle(cap.translated(1.0f,2.0f),2.0f);
+        g.setColour(juce::Colour(0xffb9bdb9)); g.fillRoundedRectangle(cap,2.0f);
+        g.setColour(juce::Colour(0xfff1f1eb)); g.drawLine(cap.getX()+4,cap.getY()+3,cap.getRight()-4,cap.getY()+3,1.0f);
+      }
     };
-
-    void buildSliders()
-    {
-        for (const auto& d : sliderDefs)
-        {
-            auto s = std::make_unique<juce::Slider>();
-            s->setSliderStyle(juce::Slider::LinearVertical);
-            s->setTextBoxStyle(juce::Slider::TextBoxBelow, false, 72, 17);
-            s->setColour(juce::Slider::textBoxTextColourId, text);
-            s->setColour(juce::Slider::textBoxBackgroundColourId, juce::Colour(0xff222a30));
-            s->setColour(juce::Slider::textBoxOutlineColourId, juce::Colour(0xff46525a));
-            s->setLookAndFeel(&faderLook);
-            s->setMouseCursor(juce::MouseCursor::PointingHandCursor);
-            s->setTooltip(d.label);
-            auto label = std::make_unique<juce::Label>();
-            label->setText(d.label, juce::dontSendNotification);
-            label->setFont(juce::Font(juce::FontOptions(8.5f, juce::Font::bold)));
-            label->setJustificationType(juce::Justification::centred);
-            label->setColour(juce::Label::textColourId, juce::Colour(0xffc4cbcd));
-            addAndMakeVisible(*label);
-            sliderLabels.push_back(std::move(label));
-            addAndMakeVisible(*s);
-            sliderAttachments.push_back(std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(apvts, d.id, *s));
-            sliders.push_back(std::move(s));
-        }
+    void arrow(juce::Graphics& g,float x,float y,int dir) {
+        juce::Path p; p.startNewSubPath(x-6,y-dir*5); p.lineTo(x,y); p.lineTo(x+6,y-dir*5);
+        g.strokePath(p,juce::PathStrokeType(2.0f));
     }
-
-    void buildChoices()
-    {
-        for (const auto& d : choiceDefs)
-        {
-            auto c = std::make_unique<juce::ComboBox>();
-            c->setName(d.label);
-            c->setTooltip(d.label);
-            auto label = std::make_unique<juce::Label>();
-            label->setText(d.label, juce::dontSendNotification);
-            label->setFont(juce::Font(juce::FontOptions(9.0f, juce::Font::bold)));
-            label->setColour(juce::Label::textColourId, juce::Colour(0xffaab4b8));
-            addAndMakeVisible(*label);
-            choiceLabels.push_back(std::move(label));
-            c->setColour(juce::ComboBox::backgroundColourId, juce::Colour(0xff20282e));
-            c->setColour(juce::ComboBox::textColourId, text);
-            c->setColour(juce::ComboBox::outlineColourId, juce::Colour(0xff65727a));
-            c->setColour(juce::ComboBox::arrowColourId, accent);
-            c->setJustificationType(juce::Justification::centredLeft);
-            addAndMakeVisible(*c);
-            choiceAttachments.push_back(std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(apvts, d.id, *c));
-            combos.push_back(std::move(c));
-        }
+    void buildSliders() {
+      for(const auto& d:sliderDefs) {
+        auto s=std::make_unique<juce::Slider>(); s->setSliderStyle(juce::Slider::LinearVertical);
+        s->setTextBoxStyle(juce::Slider::NoTextBox,false,0,0); s->setLookAndFeel(&faderLook); s->setTooltip(d.label);
+        auto l=std::make_unique<juce::Label>(); l->setText(d.label,juce::dontSendNotification);
+        l->setFont(juce::Font(juce::FontOptions(9.0f,juce::Font::bold))); l->setJustificationType(juce::Justification::centred);
+        l->setColour(juce::Label::textColourId,ink); addAndMakeVisible(*l); sliderLabels.push_back(std::move(l));
+        addAndMakeVisible(*s); sliderAttachments.push_back(std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(apvts,d.id,*s));
+        sliders.push_back(std::move(s));
+      }
     }
-
+    void buildChoices() {
+      for(const auto& d:choiceDefs) {
+        auto c=std::make_unique<juce::ComboBox>(); c->setTooltip(d.label);
+        c->setColour(juce::ComboBox::backgroundColourId,juce::Colour(0xff171b1d));
+        c->setColour(juce::ComboBox::textColourId,ink); c->setColour(juce::ComboBox::outlineColourId,juce::Colour(0xff687176));
+        c->setColour(juce::ComboBox::arrowColourId,blue); addAndMakeVisible(*c);
+        choiceAttachments.push_back(std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(apvts,d.id,*c)); combos.push_back(std::move(c));
+        auto l=std::make_unique<juce::Label>(); l->setText(d.label,juce::dontSendNotification);
+        l->setFont(juce::Font(juce::FontOptions(8.0f,juce::Font::bold))); l->setColour(juce::Label::textColourId,ink);
+        l->setJustificationType(juce::Justification::centred); addAndMakeVisible(*l); choiceLabels.push_back(std::move(l));
+      }
+    }
     juce::AudioProcessorValueTreeState& apvts;
+    const juce::Colour ink{0xffe7e8e3},blue{0xff168ac5};
     FaderLook faderLook;
     std::vector<std::unique_ptr<juce::Slider>> sliders;
     std::vector<std::unique_ptr<juce::Label>> sliderLabels;
@@ -210,5 +176,4 @@ private:
     std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment>> choiceAttachments;
     juce::ToggleButton antiClip;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> antiClipAttachment;
-    std::array<juce::Rectangle<int>,4> cards {};
 };

@@ -228,12 +228,14 @@ public:
           keys(p.keyboard, juce::MidiKeyboardComponent::horizontalKeyboard),
           pedals(p.effects), rack(p.effects) {
         const juce::Colour back(0xff10151b);
+        keys.setAvailableRange(36, 72); // three octaves, C to C: 37 physical keys
+        keys.setScrollButtonsVisible(false);
         synth.addAndMakeVisible(controls);
         synth.onResize = [this] {
             auto area = synth.getLocalBounds().toFloat().reduced(8.0f);
-            const float scale = juce::jmin(area.getWidth() / 1400.0f, area.getHeight() / 700.0f);
-            const int w = juce::roundToInt(1400.0f * scale);
-            const int h = juce::roundToInt(700.0f * scale);
+            const float scale = juce::jmin(area.getWidth() / 1800.0f, area.getHeight() / 650.0f);
+            const int w = juce::roundToInt(1800.0f * scale);
+            const int h = juce::roundToInt(650.0f * scale);
             controls.setBounds((synth.getWidth() - w) / 2, (synth.getHeight() - h) / 2, w, h);
         };
         tabs.addTab("Sinte", back, &synth, false);
@@ -242,13 +244,13 @@ public:
         addAndMakeVisible(tabs);
         addAndMakeVisible(keys);
         setResizable(true, true);
-        setSize(1400, 700);
-        setResizeLimits(900, 560, 4000, 2400);
+        setSize(1800, 790);
+        setResizeLimits(1200, 650, 4000, 2400);
     }
     void paint(juce::Graphics& g) override { g.fillAll(juce::Colour(0xff090c10)); }
     void resized() override {
         auto area = getLocalBounds();
-        keys.setBounds(area.removeFromBottom(104));
+        keys.setBounds(area.removeFromBottom(132));
         tabs.setBounds(area);
     }
 private:
