@@ -11,7 +11,7 @@ class Kawai100FPanel final : public juce::Component
 public:
     explicit Kawai100FPanel(juce::AudioProcessorValueTreeState& s) : apvts(s)
     {
-        buildSliders(); buildChoices();
+        buildSliders(); buildChoices();\n        rangeKnob.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);\n        rangeKnob.setTextBoxStyle(juce::Slider::NoTextBox,false,0,0);\n        rangeKnob.setRotaryParameters(-2.35f,2.35f,true);\n        rangeKnob.setLookAndFeel(&rotaryLook);\n        addAndMakeVisible(rangeKnob);\n        rangeAttachment=std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(apvts,"footage",rangeKnob);\n        rangeLabel.setText("RANGE",juce::dontSendNotification);\n        rangeLabel.setJustificationType(juce::Justification::centred);\n        rangeLabel.setColour(juce::Label::textColourId,ink);\n        addAndMakeVisible(rangeLabel);
         addAndMakeVisible(antiClip);
         antiClip.setButtonText("ANTI-CLIP");
         antiClip.setColour(juce::ToggleButton::textColourId, ink);
@@ -97,7 +97,7 @@ public:
             choiceLabels[i]->setBounds(R(d.x,d.y-17,d.w,14));
             combos[i]->setBounds(R(d.x,d.y,d.w,23));
         }
-        antiClip.setBounds(R(1515,24,105,25));
+        antiClip.setBounds(R(1515,24,105,25));\n        rangeKnob.setBounds(R(565,145,112,112));\n        rangeLabel.setBounds(R(565,125,112,16));
     }
 
 private:
@@ -115,7 +115,7 @@ private:
       {"vcfEnv","ENV I",1390,435},{"vcfExp","EXP.P CV",1570,435}
     };
     static constexpr ChoiceDef choiceDefs[] = {
-      {"source","SOURCE",550,245,115},{"footage","RANGE",550,125,115},
+      {"source","SOURCE",550,270,115},
       {"vcoWave","WAVEFORM",685,270,125},{"portamentoMode","MODE",235,435,70},
       {"vcfModSource","VCF SOURCE",1010,245,270},{"lfoWave","WAVEFORM",535,565,115},
       {"vcoEnvSource","VCO ENV SOURCE",900,565,160},{"envTrigger","TRIGGER",280,285,180},
@@ -124,7 +124,7 @@ private:
       {"mainsMode","MAINS MODE",1680,565,90}
     };
 
-    class FaderLook final : public juce::LookAndFeel_V4 {
+    class RotaryLook final : public juce::LookAndFeel_V4 {\n    public:\n      void drawRotarySlider(juce::Graphics& g,int x,int y,int w,int h,float pos,float start,float end,juce::Slider&) override {\n        auto b=juce::Rectangle<float>((float)x+12,(float)y+12,(float)w-24,(float)h-24);\n        g.setColour(juce::Colour(0xff07090a)); g.fillEllipse(b.expanded(2));\n        g.setColour(juce::Colour(0xff687176)); g.drawEllipse(b,1.2f);\n        auto a=start+pos*(end-start); auto c=b.getCentre();\n        juce::Path arc; arc.addCentredArc(c.x,c.y,b.getWidth()*0.5f,b.getHeight()*0.5f,0,start,a,true);\n        g.setColour(juce::Colour(0xff168ac5)); g.strokePath(arc,juce::PathStrokeType(3.0f));\n        juce::Path pointer; pointer.startNewSubPath(c.x,c.y); pointer.lineTo(c.x+std::sin(a)*b.getWidth()*0.36f,c.y-std::cos(a)*b.getHeight()*0.36f);\n        g.setColour(juce::Colour(0xffe7e8e3)); g.strokePath(pointer,juce::PathStrokeType(3.0f));\n      }\n    };\n    class FaderLook final : public juce::LookAndFeel_V4 {
     public:
       void drawLinearSlider(juce::Graphics& g,int x,int y,int w,int h,float pos,float,float,juce::Slider::SliderStyle,juce::Slider&) override {
         const float cx=x+w*0.5f;
@@ -167,7 +167,7 @@ private:
     }
     juce::AudioProcessorValueTreeState& apvts;
     const juce::Colour ink{0xffe7e8e3},blue{0xff168ac5};
-    FaderLook faderLook;
+    FaderLook faderLook;\n    RotaryLook rotaryLook;\n    juce::Slider rangeKnob;\n    juce::Label rangeLabel;\n    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> rangeAttachment;
     std::vector<std::unique_ptr<juce::Slider>> sliders;
     std::vector<std::unique_ptr<juce::Label>> sliderLabels;
     std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>> sliderAttachments;
