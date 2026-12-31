@@ -1,0 +1,30 @@
+name: Windows
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -B build -A x64
+      - run: cmake --build build --config Release --parallel
+      - name: Validate the VST3
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile pluginval.zip
+          Expand-Archive pluginval.zip
+          $p = Start-Process -Wait -PassThru -NoNewWindow pluginval/pluginval.exe -ArgumentList '--strictness-level','8','--validate-in-process','--skip-gui-tests','--validate','"build/Hawai100F_artefacts/Release/VST3/Hawai 100F.vst3"'
+          exit $p.ExitCode
+      - name: Package
+        shell: pwsh
+        run: |
+          Compress-Archive "build/Hawai100F_artefacts/Release/VST3/Hawai 100F.vst3" Hawai100F-VST3-win64.zip
+          Copy-Item "build/Hawai100F_artefacts/Release/Standalone/Hawai 100F.exe" Hawai100F.exe
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "build-${{ github.run_number }}" Hawai100F.exe Hawai100F-VST3-win64.zip --title "Hawai 100F build ${{ github.run_number }}" --notes "Sinte, pedalera y RV-4. VST3 y programa de Windows (ASIO)."
