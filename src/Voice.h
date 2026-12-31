@@ -1,5 +1,5 @@
 // Synthesizer-100F voice: C++ port of src/audio/kawaiVoice.ts (web version).
-// No framework dependencies; tests/compare.sh checks it against the TypeScript original.
+// No framework dependencies; tests/render.cpp checks it against the TypeScript original.
 #pragma once
 #include <algorithm>
 #include <cmath>
@@ -23,7 +23,7 @@ enum Mains { MAINS_220V50, MAINS_100V60, MAINS_CLEAN };
 
 struct Params {
     int source = SRC_VCO, footage = FT_8, vcoWave = VCO_SAW;
-    double tuneSemitones = 0, portamentoTime = 0.08;
+    double tuneSemitones = 0, portamentoTime = 0;
     int portamentoMode = PORTA_A;
     double cutoffHz = 700, peak = 0.36, vcfExp = 0, vcfLfo = 0, vcfEnvI = 0.4;
     int vcfModSource = VCFMOD_EXP, topologyMode = TOPO_FACTORY;
@@ -36,7 +36,7 @@ struct Params {
     double env2Attack = 0.008, env2Decay = 0.38, vcaInitialGain = 0;
     int vcaModSource = VCAMOD_ENV2;
     double hpfHz = 20, masterVolume = 0.68;
-    int mainsMode = MAINS_220V50;
+    int mainsMode = MAINS_CLEAN;
     double mainsAmount = 0.2;
 };
 
@@ -44,9 +44,9 @@ class Voice {
     static constexpr int OS = 4, TAPS = 96, MAX_HELD = 128;
     static constexpr double PI = 3.141592653589793, TWO_PI = 2 * PI, LN2 = 0.6931471805599453;
     static constexpr double vcfDrive = 0.62, vcfOutGain = 2.0, kResFactory = 0.88, kResMod = 0.12,
-        kMax = 4.45, peakTaper = 1.35, fbHpHz = 4, envIOct = 7, lfoVcfOct = 4, vcoVcfOct = 3,
+        kMax = 4.45, peakTaper = 1.35, fbHpMinHz = 0.16, fbHpMaxHz = 4, envIOct = 7, lfoVcfOct = 4, vcoVcfOct = 3,
         pedalOct = 4, lfoVcoCents = 1900, envVcoCents = 3600, delayVibCents = 200,
-        vibDelay = 0.35, vibFadeSec = 0.25, lowMinHz = 0.03, lowMaxHz = 1000, tuneRange = 7;
+        vibDelay = 0.34, vibFadeSec = 0.25, lowMinHz = 0.03, lowMaxHz = 1000, tuneRange = 7;
 
     struct Envelope {
         double value = 0;
@@ -77,7 +77,6 @@ public:
         invSr = 1 / sr;
         smooth = 1 - std::exp(-1 / (0.008 * sr));
         vcaGateCoeff = 1 - std::exp(-1 / (0.002 * sr));
-        fbCoeff = 1 - std::exp((-TWO_PI * fbHpHz) / osr);
         dcCoeff = std::exp((-TWO_PI * 4) / sr);
         cutCoeff = 1 - std::exp(-1 / (0.004 * sr));
         maxFc = std::min(20000.0, sr * 0.45);
@@ -85,7 +84,7 @@ public:
         p = params;
         logCutoff = std::log2(p.cutoffHz);
         peak = p.peak;
-        vcaBase = p.vcaInitialGain;
+        vcaBase = vcaLoaded(p.vcaInitialGain);
         envI = p.vcfEnvI;
         hpLog = std::log2(p.hpfHz);
     }
@@ -131,17 +130,20 @@ public:
         const bool humActive = hum != 0;
         const double mainsInc = (p.mainsMode == MAINS_100V60 ? 60 : 50) * invSr, driftInc = 0.17 * invSr;
         const double lfoInc = clamp(p.lfoRateHz, 0.03, 50) * invSr;
-        const double glideTau = 0.8 * std::pow(clamp(p.portamentoTime, 0, 1), 1.6);
+        // 560 kOhm + 2 MOhm(A) into 2 uF
+        const double glideTau = p.portamentoTime > 0.005 ? (560000.0 + 2000000.0 * jisA(p.portamentoTime)) * 2e-6 : 0;
         const double glide = glideTau > 0.001 ? 1 - std::exp(-invSr / glideTau) : 1;
         const double kRes = p.topologyMode == TOPO_MOD470 ? kResMod : kResFactory, kSpan = kMax - kRes;
         const bool e1Ad = p.env1Mode == ENV_AD, e1Ar = p.env1Mode == ENV_AR;
         const bool e2Ad = p.env2Mode == ENV_AD, e2Ar = p.env2Mode == ENV_AR;
-        const double e1A = 1 - std::exp(-invSr / (std::max(0.001, p.env1Attack) / 1.466));
-        const double e1D = 1 - std::exp(-invSr / (std::max(0.02, p.env1Decay) / 3));
-        const double e2A = 1 - std::exp(-invSr / (std::max(0.001, p.env2Attack) / 1.466));
-        const double e2D = 1 - std::exp(-invSr / (std::max(0.02, p.env2Decay) / 3));
+        const double e1A = 1 - std::exp(-invSr / (std::max(0.004, p.env1Attack) / 1.466));
+        const double e1D = 1 - std::exp(-invSr / (std::max(0.006, p.env1Decay) / 3));
+        const double e2A = 1 - std::exp(-invSr / (std::max(0.004, p.env2Attack) / 1.466));
+        const double e2D = 1 - std::exp(-invSr / (std::max(0.006, p.env2Decay) / 3));
         const double tLogCut = std::log2(clamp(p.cutoffHz, 16, 20000)), tPeak = clamp(p.peak, 0, 1),
-                     tEnvI = p.vcfEnvI, tVca = p.vcaInitialGain, tHp = std::log2(clamp(p.hpfHz, 10, 16000));
+                     tEnvI = p.vcfEnvI, tVca = vcaLoaded(p.vcaInitialGain), tHp = std::log2(clamp(p.hpfHz, 10, 16000));
+        // PEAK feedback capacitor: the corner follows the pot.
+        const double fbCoeff = 1 - std::exp((-TWO_PI * (fbHpMinHz + (fbHpMaxHz - fbHpMinHz) * jisA(tPeak))) / osr);
         const double vcoLfoDepth = p.vcoLfo * p.vcoLfo * lfoVcoCents;
         const double delayVibDepth = p.vcoDelayVib * p.vcoDelayVib * delayVibCents;
         const double vcoEnvDepth = std::pow(p.vcoEnv, 1.5) * envVcoCents;
@@ -314,6 +316,9 @@ public:
 
 private:
     static double clamp(double x, double lo, double hi) { return x < lo ? lo : x > hi ? hi : x; }
+    static double jisA(double x) { return std::pow(clamp(x, 0, 1), std::log(0.15) / std::log(0.5)); }
+    // 50 kOhm(B) VCA GAIN pot loaded by 470 kOhm
+    static double vcaLoaded(double v) { const double x = clamp(v, 0, 1); return x * 470.0 / (470.0 + 50.0 * x * (1 - x)); }
     static double pow2(double x) { return std::exp(x * LN2); }
     static double tanhXdX(double x) {
         const double a = x * x;
@@ -364,7 +369,7 @@ private:
     }
 
     Params p;
-    double sr = 48000, osr = 192000, invSr = 1.0 / 48000, smooth = 0, vcaGateCoeff = 0, fbCoeff = 0,
+    double sr = 48000, osr = 192000, invSr = 1.0 / 48000, smooth = 0, vcaGateCoeff = 0,
            dcCoeff = 0, cutCoeff = 0, maxFc = 20000;
     Held held[MAX_HELD] {};
     int heldCount = 0;
