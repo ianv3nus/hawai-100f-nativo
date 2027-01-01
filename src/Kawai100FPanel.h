@@ -185,9 +185,9 @@ private:
     // Eighteen physical faders, in the same order and relative positions as
     // the real panel. The rotary RANGE control is handled separately.
     static constexpr SliderDef sliderDefs[] = {
-        { "env1Attack", "ATTACK", 310, 92, 94 },
+        { "env1Attack", "ATTACK", 315, 92, 94 },
         { "env1Decay", "DECAY", 400, 92, 94 },
-        { "env2Attack", "ATTACK", 553, 92, 94 },
+        { "env2Attack", "ATTACK", 558, 92, 94 },
         { "env2Decay", "DECAY", 643, 92, 94 },
         { "tune", "TUNE", 864, 92, 94 },
         { "cutoff", "CUT OFF", 1145, 92, 94 },
@@ -196,10 +196,10 @@ private:
         { "hpf", "CUT OFF", 1450, 92, 94 },
         { "volume", "VOLUME", 278, 246, 64 },
         { "portamento", "PORTAMENTO", 465, 246, 64 },
-        { "lfoRate", "FREQUENCY", 610, 246, 64 },
+        { "lfoRate", "FREQUENCY", 590, 246, 64 },
         { "delayVib", "DELAY VIB.", 775, 246, 64 },
         { "vcoLfo", "LFO", 855, 246, 64 },
-        { "vcoEnv", "ENV 1", 920, 246, 64 },
+        { "vcoEnv", "ENV 1", 910, 246, 64 },
         { "vcfLfo", "LFO", 1120, 246, 64 },
         { "vcfEnv", "ENV 1", 1205, 246, 64 },
         { "vcfExp", "EXP. PEDAL", 1290, 246, 64 }
