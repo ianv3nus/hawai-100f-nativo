@@ -491,11 +491,9 @@ public:
         addAndMakeVisible(topology);
         addAndMakeVisible(mains);
         addAndMakeVisible(mainsAmount);
-        addAndMakeVisible(antiClip);
         topologyAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(state, "topologyMode", topology);
         mainsAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(state, "mainsMode", mains);
         amountAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(state, "mainsAmount", mainsAmount);
-        limiterAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(state, "antiClip", antiClip);
     }
 
     void paint(juce::Graphics& g) override {
@@ -514,17 +512,13 @@ public:
         mains.setBounds(area.removeFromTop(30).removeFromLeft(260));
         area.removeFromTop(8);
         mainsAmount.setBounds(area.removeFromTop(28).removeFromLeft(360));
-        area.removeFromTop(14);
-        antiClip.setBounds(area.removeFromTop(28).removeFromLeft(260));
     }
 
 private:
     juce::ComboBox topology, mains;
     juce::Slider mainsAmount;
-    juce::ToggleButton antiClip;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> topologyAttachment, mainsAttachment;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> amountAttachment;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> limiterAttachment;
 };
 
 // The Sinte tab is a fully vector-drawn, interactive Kawai 100F control surface.
