@@ -197,7 +197,7 @@ public:
 
 private:
     struct SliderDef { const char* id; const char* label; int x, y, h; };
-    struct ChoiceDef { const char* id; const char* label; int x, y, w; };
+    struct ChoiceDef { const char* id; const char* label; int x, y, w; const char* item1; const char* item2; const char* item3; };
 
     // Eighteen physical faders, in the same order and relative positions as
     // the real panel. The rotary RANGE control is handled separately.
@@ -226,16 +226,16 @@ private:
     // Engineering-only options (anti-clip, mains simulation and filter mod)
     // stay in the processor state and are deliberately not printed as hardware.
     static constexpr ChoiceDef choiceDefs[] = {
-        { "source", "SOURCE", 1018, 112, 34 },
-        { "vcoWave", "WAVE", 958, 112, 34 },
-        { "portamentoMode", "A / B / C", 390, 262, 34 },
-        { "vcfModSource", "EXP / VCO", 1060, 262, 38 },
-        { "lfoWave", "WAVE", 670, 262, 34 },
-        { "vcoEnvSource", "ENV I / II", 980, 262, 34 },
-        { "envTrigger", "KYBD / LFO", 478, 112, 18 },
-        { "env1Mode", "ENV I", 270, 112, 34 },
-        { "env2Mode", "ENV II", 513, 112, 34 },
-        { "vcaModSource", "VCA SOURCE", 1448, 262, 34 }
+        { "source", "SOURCE", 1018, 112, 34, "Audio In", "VCO", "Noise" },
+        { "vcoWave", "WAVE", 958, 112, 34, "Saw", "Square", nullptr },
+        { "portamentoMode", "A / B / C", 390, 262, 34, "A", "B", "C" },
+        { "vcfModSource", "EXP / VCO", 1060, 262, 38, "EXP", "SAW", "SQ" },
+        { "lfoWave", "WAVE", 670, 262, 34, "Triangle", "Saw", "Square" },
+        { "vcoEnvSource", "ENV I / II", 980, 262, 34, "ENV I", "ENV II", nullptr },
+        { "envTrigger", "KYBD / LFO", 478, 112, 18, "Keyboard", "LFO", nullptr },
+        { "env1Mode", "ENV I", 270, 112, 34, "ADR", "AD", "AR" },
+        { "env2Mode", "ENV II", 513, 112, 34, "ADR", "AD", "AR" },
+        { "vcaModSource", "VCA SOURCE", 1448, 262, 34, "Keyboard", "ENV II", nullptr }
     };
 
     class SwitchLook final : public juce::LookAndFeel_V4
@@ -374,6 +374,11 @@ private:
         for (const auto& d : choiceDefs) {
             auto combo = std::make_unique<juce::ComboBox>();
             combo->setTooltip(d.label);
+            // ComboBoxAttachment does not create the choices: item IDs must
+            // match AudioParameterChoice's zero-based index plus one.
+            if (d.item1 != nullptr) combo->addItem(d.item1, 1);
+            if (d.item2 != nullptr) combo->addItem(d.item2, 2);
+            if (d.item3 != nullptr) combo->addItem(d.item3, 3);
             combo->setLookAndFeel(&switchLook);
             combo->setColour(juce::ComboBox::backgroundColourId, juce::Colour(0xff090c0d));
             combo->setColour(juce::ComboBox::textColourId, ink);
