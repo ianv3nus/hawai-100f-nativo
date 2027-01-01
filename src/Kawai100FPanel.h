@@ -92,6 +92,23 @@ public:
         drawLegend(g, "ATTACK", 543, 78, 72, 10);
         drawLegend(g, "DECAY", 633, 78, 72, 10);
         drawLegend(g, "RANGE", 765, 74, 72, 10);
+        {
+            static const char* rangeNames[] = { "LOW", "64", "32", "16", "8", "4", "2" };
+            const float cx = 796.0f, cy = 132.0f, outer = 53.0f, inner = 46.0f;
+            g.setColour(juce::Colour(0xffd7dbd6));
+            g.setFont(juce::Font(juce::FontOptions(8.0f)));
+            for (int i = 0; i < 7; ++i) {
+                const float a = -2.35f + (4.70f * (float)i / 6.0f);
+                const float sx = cx + std::sin(a) * inner;
+                const float sy = cy - std::cos(a) * inner;
+                const float ex = cx + std::sin(a) * outer;
+                const float ey = cy - std::cos(a) * outer;
+                g.drawLine(sx, sy, ex, ey, 1.0f);
+                g.drawText(rangeNames[i], juce::roundToInt(cx + std::sin(a) * 66.0f - 13.0f),
+                           juce::roundToInt(cy - std::cos(a) * 66.0f - 6.0f), 26, 12,
+                           juce::Justification::centred);
+            }
+        }
         drawLegend(g, "TUNE", 858, 78, 60, 10);
         drawLegend(g, "AUDIO IN", 955, 78, 55, 10);
         drawLegend(g, "NOISE", 1020, 78, 50, 10);
