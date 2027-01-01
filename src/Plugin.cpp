@@ -487,7 +487,6 @@ public:
         mainsAmount.setSliderStyle(juce::Slider::LinearHorizontal);
         mainsAmount.setTextBoxStyle(juce::Slider::TextBoxRight, false, 64, 22);
         mainsAmount.setRange(0.0, 1.0, 0.001);
-        antiClip.setButtonText("Limitador anti-clipping");
         addAndMakeVisible(topology);
         addAndMakeVisible(mains);
         addAndMakeVisible(mainsAmount);
