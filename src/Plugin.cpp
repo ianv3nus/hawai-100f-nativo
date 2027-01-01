@@ -373,6 +373,7 @@ public:
             if (id >= 1 && id <= hawai::NUM_PRESETS) {
                 processor.setCurrentProgram(id - 1);
                 name.setText(processor.getProgramName(id - 1), juce::dontSendNotification);
+                description.clear();
             } else if (id > hawai::NUM_PRESETS) {
                 const int index = id - hawai::NUM_PRESETS - 1;
                 processor.loadUserPreset(index);
@@ -454,8 +455,16 @@ private:
         for (int i = 10; i < hawai::NUM_PRESETS; ++i)
             presetList.addItem(processor.getProgramName(i), i + 1);
         const int maxId = hawai::NUM_PRESETS + processor.getUserPresetCount();
-        presetList.setSelectedId(previous >= 1 && previous <= maxId ? previous : 1,
-                                 juce::dontSendNotification);
+        const int selected = previous >= 1 && previous <= maxId ? previous : 1;
+        presetList.setSelectedId(selected, juce::dontSendNotification);
+        if (selected > hawai::NUM_PRESETS) {
+            const int index = selected - hawai::NUM_PRESETS - 1;
+            name.setText(processor.getUserPresetName(index), juce::dontSendNotification);
+            description.setText(processor.getUserPresetDescription(index), juce::dontSendNotification);
+        } else {
+            name.setText(processor.getProgramName(selected - 1), juce::dontSendNotification);
+            description.clear();
+        }
     }
 
     HawaiProcessor& processor;
