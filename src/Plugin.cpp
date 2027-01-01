@@ -228,7 +228,7 @@ public:
           keys(p.keyboard, juce::MidiKeyboardComponent::horizontalKeyboard),
           pedals(p.effects), rack(p.effects) {
         const juce::Colour back(0xff10151b);
-        keys.setAvailableRange(36, 72); // C2-C5: 37 physical keys, 22 white keys
+        keys.setAvailableRange(41, 77); // F2-F5: same 37-note range as the web version
         keys.setScrollButtonsVisible(false);
         keys.setColour(juce::MidiKeyboardComponent::whiteNoteColourId, juce::Colour(0xffeee9d8));
         keys.setColour(juce::MidiKeyboardComponent::blackNoteColourId, juce::Colour(0xff17191b));
