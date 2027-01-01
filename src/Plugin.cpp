@@ -175,6 +175,7 @@ public:
                 const auto fxState = tree.getProperty("fx").toString();
                 if (fxState.isNotEmpty()) effects.call("setState", { fxState });
                 state.replaceState(tree);
+                if (onStateLoaded && juce::MessageManager::existsAndIsCurrentThread()) onStateLoaded();
             }
     }
 
@@ -184,6 +185,8 @@ public:
     juce::MidiKeyboardState keyboard;
     fx::Effects effects;
     juce::AudioProcessorValueTreeState& parameters() noexcept { return state; }
+    // The editor rebuilds its effect pages when a saved sound replaces them.
+    std::function<void()> onStateLoaded;
 
 private:
     Params current() const {
@@ -216,58 +219,7 @@ private:
 };
 
 #include "EffectsPanel.h"
-#include "Kawai100FPanel.h"
-
-// The Sinte tab is a fully vector-drawn, interactive Kawai 100F control surface.
-// Every synth parameter is exposed on the faceplate and attached to the APVTS.
-// Pedalera, RV-4 and the MIDI keyboard remain available.
-class HawaiEditor : public juce::AudioProcessorEditor {
-public:
-    explicit HawaiEditor(HawaiProcessor& p)
-        : AudioProcessorEditor(p), processor(p), controls(p.parameters()),
-          keys(p.keyboard, juce::MidiKeyboardComponent::horizontalKeyboard),
-          pedals(p.effects), rack(p.effects) {
-        const juce::Colour back(0xff10151b);
-        keys.setAvailableRange(36, 72); // three octaves, C to C: 37 physical keys
-        keys.setScrollButtonsVisible(false);
-        synth.addAndMakeVisible(controls);
-        synth.onResize = [this] {
-            auto area = synth.getLocalBounds().toFloat().reduced(8.0f);
-            const float scale = juce::jmin(area.getWidth() / 1800.0f, area.getHeight() / 650.0f);
-            const int w = juce::roundToInt(1800.0f * scale);
-            const int h = juce::roundToInt(650.0f * scale);
-            controls.setBounds((synth.getWidth() - w) / 2, (synth.getHeight() - h) / 2, w, h);
-        };
-        tabs.addTab("Sinte", back, &synth, false);
-        tabs.addTab("Pedalera", back, &pedals, false);
-        tabs.addTab("RV-4", back, &rack, false);
-        addAndMakeVisible(tabs);
-        addAndMakeVisible(keys);
-        setResizable(true, true);
-        setSize(1800, 790);
-        setResizeLimits(1200, 650, 4000, 2400);
-    }
-    void paint(juce::Graphics& g) override { g.fillAll(juce::Colour(0xff090c10)); }
-    void resized() override {
-        auto area = getLocalBounds();
-        auto keyArea = area.removeFromBottom(132);
-        keys.setKeyWidth((float)keyArea.getWidth() / 37.0f);
-        keys.setBounds(keyArea);
-        tabs.setBounds(area);
-    }
-private:
-    struct Page : juce::Component {
-        std::function<void()> onResize;
-        void resized() override { if (onResize) onResize(); }
-    };
-    HawaiProcessor& processor;
-    Page synth;
-    Kawai100FPanel controls;
-    juce::MidiKeyboardComponent keys;
-    PedalPanel pedals;
-    RackPanel rack;
-    juce::TabbedComponent tabs { juce::TabbedButtonBar::TabsAtTop };
-};
+#include "Editor.h"
 
 juce::AudioProcessorEditor* HawaiProcessor::createEditor() { return new HawaiEditor(*this); }
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new HawaiProcessor(); }

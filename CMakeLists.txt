@@ -19,7 +19,7 @@ juce_add_plugin(Hawai100F
 
 juce_add_binary_data(HawaiScript SOURCES web/dsp.js)
 
-target_sources(Hawai100F PRIVATE src/Plugin.cpp src/Kawai100FPanel.h src/fx/Effects.cpp)
+target_sources(Hawai100F PRIVATE src/Plugin.cpp src/fx/Effects.cpp)
 target_compile_definitions(Hawai100F PUBLIC
     JUCE_ASIO=1
     JUCE_WEB_BROWSER=0
