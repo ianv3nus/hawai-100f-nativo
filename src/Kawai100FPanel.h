@@ -226,7 +226,7 @@ private:
     // Engineering-only options (anti-clip, mains simulation and filter mod)
     // stay in the processor state and are deliberately not printed as hardware.
     static constexpr ChoiceDef choiceDefs[] = {
-        { "source", "AUDIO / NOISE", 1018, 112, 34 },
+        { "source", "SOURCE", 1018, 112, 34 },
         { "vcoWave", "WAVE", 958, 112, 34 },
         { "portamentoMode", "A / B / C", 390, 262, 34 },
         { "vcfModSource", "EXP / VCO", 1060, 262, 38 },
@@ -235,7 +235,7 @@ private:
         { "envTrigger", "KYBD / LFO", 478, 112, 18 },
         { "env1Mode", "ENV I", 270, 112, 34 },
         { "env2Mode", "ENV II", 513, 112, 34 },
-        { "vcaModSource", "KYBD / ENV I", 1448, 262, 34 }
+        { "vcaModSource", "VCA SOURCE", 1448, 262, 34 }
     };
 
     class SwitchLook final : public juce::LookAndFeel_V4
