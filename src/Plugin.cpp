@@ -219,12 +219,17 @@ public:
         if (index < 0 || index >= userPresetBank.getNumChildren()) return {};
         return userPresetBank.getChild(index).getProperty("name").toString();
     }
-    void saveUserPreset(const juce::String& requestedName) {
+    juce::String getUserPresetDescription(int index) const {
+        if (index < 0 || index >= userPresetBank.getNumChildren()) return {};
+        return userPresetBank.getChild(index).getProperty("description").toString();
+    }
+    void saveUserPreset(const juce::String& requestedName, const juce::String& description) {
         const auto cleanName = requestedName.trim().isEmpty()
             ? "Mi preset " + juce::String(userPresetBank.getNumChildren() + 1)
             : requestedName.trim();
         juce::ValueTree preset("PRESET");
         preset.setProperty("name", cleanName, nullptr);
+        preset.setProperty("description", description.trim(), nullptr);
         for (size_t i = 0; i < choices().size(); ++i)
             preset.setProperty(choices()[i].id, (int) choiceValues[i]->load(), nullptr);
         for (size_t i = 0; i < numbers().size(); ++i)
@@ -251,10 +256,12 @@ public:
             preset.setProperty(numbers()[i].id, numberValues[i]->load(), nullptr);
         persistUserPresetBank();
     }
-    void renameUserPreset(int index, const juce::String& requestedName) {
+    void renameUserPreset(int index, const juce::String& requestedName, const juce::String& description) {
         const auto cleanName = requestedName.trim();
         if (index < 0 || index >= userPresetBank.getNumChildren() || cleanName.isEmpty()) return;
-        userPresetBank.getChild(index).setProperty("name", cleanName, nullptr);
+        auto preset = userPresetBank.getChild(index);
+        preset.setProperty("name", cleanName, nullptr);
+        if (description.trim().isNotEmpty()) preset.setProperty("description", description.trim(), nullptr);
         persistUserPresetBank();
     }
     void deleteUserPreset(int index) {
@@ -354,11 +361,13 @@ public:
     explicit PresetPanel(HawaiProcessor& p) : processor(p) {
         addAndMakeVisible(presetList);
         addAndMakeVisible(name);
+        addAndMakeVisible(description);
         addAndMakeVisible(saveButton);
         addAndMakeVisible(overwriteButton);
         addAndMakeVisible(renameButton);
         addAndMakeVisible(deleteButton);
         name.setText("Mi preset", juce::dontSendNotification);
+        description.setTextToShowWhenEmpty("Descripción opcional", juce::Colours::grey);
         presetList.onChange = [this] {
             const int id = presetList.getSelectedId();
             if (id >= 1 && id <= hawai::NUM_PRESETS) {
@@ -368,10 +377,11 @@ public:
                 const int index = id - hawai::NUM_PRESETS - 1;
                 processor.loadUserPreset(index);
                 name.setText(processor.getUserPresetName(index), juce::dontSendNotification);
+                description.setText(processor.getUserPresetDescription(index), juce::dontSendNotification);
             }
         };
         saveButton.onClick = [this] {
-            processor.saveUserPreset(name.getText());
+            processor.saveUserPreset(name.getText(), description.getText());
             refresh();
             presetList.setSelectedId(hawai::NUM_PRESETS + 1, juce::sendNotification);
         };
@@ -385,7 +395,7 @@ public:
         renameButton.onClick = [this] {
             const int id = presetList.getSelectedId();
             if (id > hawai::NUM_PRESETS) {
-                processor.renameUserPreset(id - hawai::NUM_PRESETS - 1, name.getText());
+                processor.renameUserPreset(id - hawai::NUM_PRESETS - 1, name.getText(), description.getText());
                 refresh();
                 presetList.setSelectedId(id, juce::dontSendNotification);
             }
@@ -415,6 +425,8 @@ public:
         presetList.setBounds(area.removeFromTop(32).removeFromLeft(420));
         area.removeFromTop(12);
         name.setBounds(area.removeFromTop(30).removeFromLeft(300));
+        area.removeFromTop(8);
+        description.setBounds(area.removeFromTop(30).removeFromLeft(420));
         area.removeFromTop(12);
         auto buttons = area.removeFromTop(30);
         saveButton.setBounds(buttons.removeFromLeft(100));
@@ -448,7 +460,7 @@ private:
 
     HawaiProcessor& processor;
     juce::ComboBox presetList;
-    juce::TextEditor name;
+    juce::TextEditor name, description;
     juce::TextButton saveButton { "Guardar" }, overwriteButton { "Actualizar" },
         renameButton { "Renombrar" }, deleteButton { "Eliminar" };
 };
