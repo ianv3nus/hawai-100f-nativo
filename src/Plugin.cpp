@@ -250,15 +250,27 @@ public:
         addAndMakeVisible(tabs);
         addAndMakeVisible(keys);
         setResizable(true, true);
-        setSize(1800, 790);
-        setResizeLimits(1200, 650, 4000, 2400);
+        setSize(1800, 850);
+        setResizeLimits(1200, 760, 4000, 2600);
     }
-    void paint(juce::Graphics& g) override { g.fillAll(juce::Colour(0xff090c10)); }
+    void paint(juce::Graphics& g) override {
+        g.fillAll(juce::Colour(0xff090c10));
+        auto keyArea = getLocalBounds().removeFromBottom(320);
+        juce::ColourGradient wood(juce::Colour(0xff68472d), 0.0f, (float)keyArea.getY(),
+                                  juce::Colour(0xff281a12), 0.0f, (float)keyArea.getBottom(), false);
+        g.setGradientFill(wood);
+        g.fillRect((float)keyArea.getX(), (float)keyArea.getY(), 42.0f, (float)keyArea.getHeight());
+        g.fillRect((float)keyArea.getRight() - 42.0f, (float)keyArea.getY(), 42.0f, (float)keyArea.getHeight());
+        g.setColour(juce::Colour(0xffa27a4e).withAlpha(0.35f));
+        g.drawVerticalLine(41, (float)keyArea.getY(), (float)keyArea.getBottom());
+        g.drawVerticalLine(keyArea.getRight() - 42, (float)keyArea.getY(), (float)keyArea.getBottom());
+    }
     void resized() override {
         auto area = getLocalBounds();
-        auto keyArea = area.removeFromBottom(132);
-        keys.setKeyWidth((float)keyArea.getWidth() / 22.0f);
-        keys.setBounds(keyArea);
+        auto keyArea = area.removeFromBottom(320);
+        auto keysArea = keyArea.reduced(42, 0);
+        keys.setKeyWidth((float)keysArea.getWidth() / 22.0f);
+        keys.setBounds(keysArea);
         tabs.setBounds(area);
     }
 private:
