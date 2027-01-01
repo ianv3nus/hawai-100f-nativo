@@ -11,84 +11,6 @@ inline const char* applyPreset(int i, Params& p) {
         p.source = SRC_VCO;
         p.footage = FT_16;
         p.vcoWave = VCO_SAW;
-        p.cutoffHz = 190;
-        p.peak = 0.56;
-        p.vcfEnvI = 0.6;
-        p.vcfLfo = 0;
-        p.vcfExp = 0;
-        p.vcoLfo = 0;
-        p.vcoDelayVib = 0;
-        p.vcoEnv = 0;
-        p.env1Mode = ENV_ADR;
-        p.env1Attack = 0.008;
-        p.env1Decay = 0.3;
-        p.env2Mode = ENV_AR;
-        p.env2Attack = 0.006;
-        p.env2Decay = 0.32;
-        p.vcaInitialGain = 0;
-        p.vcaModSource = VCAMOD_ENV2;
-        p.hpfHz = 24;
-        return "Bajo 100F";
-    case 1:
-        p.source = SRC_VCO;
-        p.footage = FT_8;
-        p.vcoWave = VCO_SAW;
-        p.cutoffHz = 520;
-        p.peak = 0.98;
-        p.vcfEnvI = 0;
-        p.vcfLfo = 0.16;
-        p.vcfExp = 0;
-        p.lfoRateHz = 1.5;
-        p.lfoWave = LFO_TRI;
-        p.vcaInitialGain = 0.55;
-        p.vcaModSource = VCAMOD_KYBD;
-        p.hpfHz = 16;
-        return "Autooscilación";
-    case 2:
-        p.source = SRC_VCO;
-        p.footage = FT_8;
-        p.vcoWave = VCO_SQUARE;
-        p.cutoffHz = 780;
-        p.peak = 0.68;
-        p.vcfEnvI = 0.3;
-        p.vcfLfo = 0.4;
-        p.vcfExp = 0.25;
-        p.vcfModSource = VCFMOD_SAW;
-        p.lfoRateHz = 38;
-        p.lfoWave = LFO_TRI;
-        p.vcaInitialGain = 0;
-        p.vcaModSource = VCAMOD_ENV2;
-        p.hpfHz = 48;
-        return "FM LFO 50 Hz";
-    case 3:
-        p.source = SRC_NOISE;
-        p.cutoffHz = 900;
-        p.peak = 0.85;
-        p.vcfEnvI = 0.15;
-        p.vcfLfo = 0.45;
-        p.lfoRateHz = 0.35;
-        p.lfoWave = LFO_TRI;
-        p.vcaInitialGain = 0.52;
-        p.hpfHz = 36;
-        return "Ruido resonante";
-    case 4:
-        p.source = SRC_VCO;
-        p.footage = FT_16;
-        p.vcoWave = VCO_SAW;
-        p.cutoffHz = 620;
-        p.peak = 0;
-        p.vcfEnvI = 0.3;
-        p.vcfLfo = 0.2;
-        p.lfoRateHz = 0.8;
-        p.lfoWave = LFO_TRI;
-        p.vcaInitialGain = 0.42;
-        p.vcaModSource = VCAMOD_KYBD;
-        p.hpfHz = 20;
-        return "PEAK mínimo";
-    case 5:
-        p.source = SRC_VCO;
-        p.footage = FT_16;
-        p.vcoWave = VCO_SAW;
         p.tuneSemitones = 0;
         p.portamentoMode = PORTA_B;
         p.portamentoTime = 0;
@@ -115,7 +37,7 @@ inline const char* applyPreset(int i, Params& p) {
         p.vcaModSource = VCAMOD_ENV2;
         p.hpfHz = 10;
         return "Horn";
-    case 6:
+    case 1:
         p.source = SRC_VCO;
         p.footage = FT_16;
         p.vcoWave = VCO_SAW;
@@ -145,7 +67,7 @@ inline const char* applyPreset(int i, Params& p) {
         p.vcaModSource = VCAMOD_ENV2;
         p.hpfHz = 10;
         return "Shakuhachi";
-    case 7:
+    case 2:
         p.source = SRC_VCO;
         p.footage = FT_16;
         p.vcoWave = VCO_SQUARE;
@@ -175,7 +97,7 @@ inline const char* applyPreset(int i, Params& p) {
         p.vcaModSource = VCAMOD_ENV2;
         p.hpfHz = 10;
         return "Accordion";
-    case 8:
+    case 3:
         p.source = SRC_VCO;
         p.footage = FT_8;
         p.vcoWave = VCO_SAW;
@@ -205,7 +127,7 @@ inline const char* applyPreset(int i, Params& p) {
         p.vcaModSource = VCAMOD_ENV2;
         p.hpfHz = 220;
         return "Violin";
-    case 9:
+    case 4:
         p.source = SRC_VCO;
         p.footage = FT_2;
         p.vcoWave = VCO_SAW;
@@ -235,7 +157,7 @@ inline const char* applyPreset(int i, Params& p) {
         p.vcaModSource = VCAMOD_ENV2;
         p.hpfHz = 10;
         return "Glocken-Spiel";
-    case 10:
+    case 5:
         p.source = SRC_NOISE;
         p.footage = FT_8;
         p.vcoWave = VCO_SAW;
@@ -265,7 +187,7 @@ inline const char* applyPreset(int i, Params& p) {
         p.vcaModSource = VCAMOD_ENV2;
         p.hpfHz = 10;
         return "Wind";
-    case 11:
+    case 6:
         p.source = SRC_VCO;
         p.footage = FT_8;
         p.vcoWave = VCO_SAW;
@@ -295,7 +217,7 @@ inline const char* applyPreset(int i, Params& p) {
         p.vcaModSource = VCAMOD_ENV2;
         p.hpfHz = 10;
         return "Cats Cry";
-    case 12:
+    case 7:
         p.source = SRC_VCO;
         p.footage = FT_16;
         p.vcoWave = VCO_SAW;
@@ -325,7 +247,7 @@ inline const char* applyPreset(int i, Params& p) {
         p.vcaModSource = VCAMOD_ENV2;
         p.hpfHz = 10;
         return "Siren";
-    case 13:
+    case 8:
         p.source = SRC_NOISE;
         p.footage = FT_LOW;
         p.vcoWave = VCO_SAW;
@@ -355,7 +277,7 @@ inline const char* applyPreset(int i, Params& p) {
         p.vcaModSource = VCAMOD_ENV2;
         p.hpfHz = 320;
         return "Locomotive";
-    case 14:
+    case 9:
         p.source = SRC_AUDIO_IN;
         p.footage = FT_LOW;
         p.vcoWave = VCO_SAW;
@@ -385,6 +307,84 @@ inline const char* applyPreset(int i, Params& p) {
         p.vcaModSource = VCAMOD_ENV2;
         p.hpfHz = 10;
         return "Motorbicycle";
+    case 10:
+        p.source = SRC_VCO;
+        p.footage = FT_16;
+        p.vcoWave = VCO_SAW;
+        p.cutoffHz = 190;
+        p.peak = 0.56;
+        p.vcfEnvI = 0.6;
+        p.vcfLfo = 0;
+        p.vcfExp = 0;
+        p.vcoLfo = 0;
+        p.vcoDelayVib = 0;
+        p.vcoEnv = 0;
+        p.env1Mode = ENV_ADR;
+        p.env1Attack = 0.008;
+        p.env1Decay = 0.3;
+        p.env2Mode = ENV_AR;
+        p.env2Attack = 0.006;
+        p.env2Decay = 0.32;
+        p.vcaInitialGain = 0;
+        p.vcaModSource = VCAMOD_ENV2;
+        p.hpfHz = 24;
+        return "Bajo 100F";
+    case 11:
+        p.source = SRC_VCO;
+        p.footage = FT_8;
+        p.vcoWave = VCO_SAW;
+        p.cutoffHz = 520;
+        p.peak = 0.98;
+        p.vcfEnvI = 0;
+        p.vcfLfo = 0.16;
+        p.vcfExp = 0;
+        p.lfoRateHz = 1.5;
+        p.lfoWave = LFO_TRI;
+        p.vcaInitialGain = 0.55;
+        p.vcaModSource = VCAMOD_KYBD;
+        p.hpfHz = 16;
+        return "Autooscilación";
+    case 12:
+        p.source = SRC_VCO;
+        p.footage = FT_8;
+        p.vcoWave = VCO_SQUARE;
+        p.cutoffHz = 780;
+        p.peak = 0.68;
+        p.vcfEnvI = 0.3;
+        p.vcfLfo = 0.4;
+        p.vcfExp = 0.25;
+        p.vcfModSource = VCFMOD_SAW;
+        p.lfoRateHz = 38;
+        p.lfoWave = LFO_TRI;
+        p.vcaInitialGain = 0;
+        p.vcaModSource = VCAMOD_ENV2;
+        p.hpfHz = 48;
+        return "FM LFO 50 Hz";
+    case 13:
+        p.source = SRC_NOISE;
+        p.cutoffHz = 900;
+        p.peak = 0.85;
+        p.vcfEnvI = 0.15;
+        p.vcfLfo = 0.45;
+        p.lfoRateHz = 0.35;
+        p.lfoWave = LFO_TRI;
+        p.vcaInitialGain = 0.52;
+        p.hpfHz = 36;
+        return "Ruido resonante";
+    case 14:
+        p.source = SRC_VCO;
+        p.footage = FT_16;
+        p.vcoWave = VCO_SAW;
+        p.cutoffHz = 620;
+        p.peak = 0;
+        p.vcfEnvI = 0.3;
+        p.vcfLfo = 0.2;
+        p.lfoRateHz = 0.8;
+        p.lfoWave = LFO_TRI;
+        p.vcaInitialGain = 0.42;
+        p.vcaModSource = VCAMOD_KYBD;
+        p.hpfHz = 20;
+        return "PEAK mínimo";
     }
     return "";
 }
