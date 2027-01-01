@@ -29,6 +29,7 @@ public:
     {
         rangeKnob.setLookAndFeel(nullptr);
         for (auto& slider : sliders) slider->setLookAndFeel(nullptr);
+        for (auto& combo : combos) combo->setLookAndFeel(nullptr);
     }
 
     void paint(juce::Graphics& g) override
@@ -82,7 +83,7 @@ public:
         drawSection(g, "LFO", 531, 222, 189, 112);
         drawSection(g, "VCO MODULATION", 729, 222, 234, 112);
         drawSection(g, "VCF MODULATION", 1044, 222, 288, 112);
-        drawSection(g, "VCA MODULATION", 1404, 222, 126, 112);
+        drawSection(g, "VCA CONTROL", 1404, 222, 126, 112);
         drawSection(g, "POWER", 1538, 222, 82, 112);
 
         // Exact panel legends, retaining the restrained original typography.
@@ -191,16 +192,44 @@ private:
     // Engineering-only options (anti-clip, mains simulation and filter mod)
     // stay in the processor state and are deliberately not printed as hardware.
     static constexpr ChoiceDef choiceDefs[] = {
-        { "source", "SOURCE", 985, 112, 34 },
-        { "vcoWave", "WAVE", 955, 174, 44 },
-        { "portamentoMode", "MODE", 390, 266, 42 },
-        { "vcfModSource", "VCF SOURCE", 1060, 266, 80 },
-        { "lfoWave", "WAVE", 660, 266, 42 },
-        { "vcoEnvSource", "VCO ENV", 975, 266, 52 },
-        { "envTrigger", "TRIGGER", 475, 112, 42 },
-        { "env1Mode", "ENV 1 MODE", 320, 174, 48 },
-        { "env2Mode", "ENV 2 MODE", 565, 174, 48 },
-        { "vcaModSource", "VCA SOURCE", 1435, 266, 56 }
+        { "source", "SOURCE", 1018, 112, 34 },
+        { "vcoWave", "WAVE", 958, 112, 34 },
+        { "portamentoMode", "MODE", 390, 262, 34 },
+        { "vcfModSource", "VCF SOURCE", 1060, 262, 38 },
+        { "lfoWave", "WAVE", 660, 262, 34 },
+        { "vcoEnvSource", "VCO ENV", 975, 262, 34 },
+        { "envTrigger", "TRIGGER", 475, 112, 34 },
+        { "env1Mode", "ENV I MODE", 270, 112, 34 },
+        { "env2Mode", "ENV II MODE", 513, 112, 34 },
+        { "vcaModSource", "VCA SOURCE", 1448, 262, 34 }
+    };
+
+    class SwitchLook final : public juce::LookAndFeel_V4
+    {
+    public:
+        void drawComboBox(juce::Graphics& g, int width, int height, bool,
+                          int, int, int, int, juce::ComboBox& box) override
+        {
+            const float trackW = juce::jmax(8.0f, width * 0.34f);
+            const float trackX = ((float) width - trackW) * 0.5f;
+            juce::Rectangle<float> track(trackX, 2.0f, trackW, (float) height - 4.0f);
+            g.setColour(juce::Colour(0xff050607));
+            g.fillRoundedRectangle(track, 3.0f);
+            g.setColour(juce::Colour(0xffaeb5b4));
+            g.drawRoundedRectangle(track, 3.0f, 0.8f);
+
+            const int count = juce::jmax(1, box.getNumItems());
+            const int index = juce::jlimit(0, count - 1, box.getSelectedItemIndex());
+            const float travel = juce::jmax(0.0f, (float) height - 14.0f);
+            const float top = 3.0f + (count <= 1 ? 0.0f : travel * (float) index / (float) (count - 1));
+            juce::Rectangle<float> cap(2.0f, top, (float) width - 4.0f, 10.0f);
+            g.setColour(juce::Colour(0xff111416));
+            g.fillRoundedRectangle(cap.translated(0.0f, 1.0f), 2.0f);
+            g.setColour(juce::Colour(0xffd7dad4));
+            g.fillRoundedRectangle(cap, 2.0f);
+            g.setColour(juce::Colour(0xff777f80));
+            g.drawLine(cap.getX() + 3.0f, cap.getCentreY(), cap.getRight() - 3.0f, cap.getCentreY(), 0.8f);
+        }
     };
 
     class RotaryLook final : public juce::LookAndFeel_V4
@@ -303,6 +332,7 @@ private:
         for (const auto& d : choiceDefs) {
             auto combo = std::make_unique<juce::ComboBox>();
             combo->setTooltip(d.label);
+            combo->setLookAndFeel(&switchLook);
             combo->setColour(juce::ComboBox::backgroundColourId, juce::Colour(0xff090c0d));
             combo->setColour(juce::ComboBox::textColourId, ink);
             combo->setColour(juce::ComboBox::outlineColourId, juce::Colour(0xff7e8889));
@@ -326,6 +356,7 @@ private:
     const juce::Colour ink { 0xffe7e8e3 }, blue { 0xff168ac5 };
     FaderLook faderLook;
     RotaryLook rotaryLook;
+    SwitchLook switchLook;
     juce::Slider rangeKnob;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> rangeAttachment;
     std::vector<std::unique_ptr<juce::Slider>> sliders;
