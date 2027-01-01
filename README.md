@@ -2,7 +2,7 @@
 
 Versión nativa (C++/JUCE) del sinte web: VST3 y programa para Windows con ASIO. Android más adelante.
 
-Etapa actual: sinte, pedalera y RV-4, con un panel provisorio.
+Etapa actual: motor nativo, pedalera y RV-4; panel JUCE interactivo en ajuste visual, con 18 faders, 10 selectores, control RANGE de 7 posiciones y teclado de 37 teclas. La validación visual/funcional final queda pendiente de compilación.
 
 Los efectos ejecutan el mismo código que la web (`web/`), sobre las piezas de audio reescritas en C++ (`src/fx/`).
 Para traer cambios de la web: `node tools/bundle.mjs <repo-web>`.
