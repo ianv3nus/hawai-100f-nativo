@@ -86,18 +86,18 @@ public:
         drawSection(g, "POWER", 1538, 222, 82, 112);
 
         // Exact panel legends, retaining the restrained original typography.
-        drawLegend(g, "ATTACK", 300, 72, 72, 12);
-        drawLegend(g, "DECAY", 390, 72, 72, 12);
-        drawLegend(g, "ATTACK", 543, 72, 72, 12);
-        drawLegend(g, "DECAY", 633, 72, 72, 12);
-        drawLegend(g, "RANGE", 765, 72, 72, 12);
-        drawLegend(g, "TUNE", 858, 72, 60, 12);
-        drawLegend(g, "AUDIO IN", 955, 78, 55, 12);
-        drawLegend(g, "NOISE", 1020, 78, 50, 12);
-        drawLegend(g, "CUT OFF", 1135, 72, 75, 12);
-        drawLegend(g, "PEAK", 1240, 72, 70, 12);
-        drawLegend(g, "GAIN", 1340, 72, 70, 12);
-        drawLegend(g, "CUT OFF", 1448, 72, 75, 12);
+        drawLegend(g, "ATTACK", 300, 78, 72, 10);
+        drawLegend(g, "DECAY", 390, 78, 72, 10);
+        drawLegend(g, "ATTACK", 543, 78, 72, 10);
+        drawLegend(g, "DECAY", 633, 78, 72, 10);
+        drawLegend(g, "RANGE", 765, 78, 72, 10);
+        drawLegend(g, "TUNE", 858, 78, 60, 10);
+        drawLegend(g, "AUDIO IN", 955, 78, 55, 10);
+        drawLegend(g, "NOISE", 1020, 78, 50, 10);
+        drawLegend(g, "CUT OFF", 1135, 78, 75, 10);
+        drawLegend(g, "PEAK", 1240, 78, 70, 10);
+        drawLegend(g, "GAIN", 1340, 78, 70, 10);
+        drawLegend(g, "CUT OFF", 1448, 78, 75, 10);
 
 
         // Signal-flow strokes and small arrowheads printed on the original plate.
@@ -176,15 +176,15 @@ private:
         { "peak", "PEAK", 1250, 92, 94 },
         { "vcaGain", "GAIN", 1345, 92, 94 },
         { "hpf", "CUT OFF", 1450, 92, 94 },
-        { "volume", "VOLUME", 278, 242, 78 },
-        { "portamento", "PORTAMENTO", 465, 242, 78 },
-        { "lfoRate", "FREQUENCY", 610, 242, 78 },
-        { "delayVib", "DELAY VIB.", 775, 242, 78 },
-        { "vcoLfo", "LFO", 855, 242, 78 },
-        { "vcoEnv", "ENV 1", 935, 242, 78 },
-        { "vcfLfo", "LFO", 1120, 242, 78 },
-        { "vcfEnv", "ENV 1", 1205, 242, 78 },
-        { "vcfExp", "EXP. PEDAL", 1380, 328, 168 }
+        { "volume", "VOLUME", 278, 246, 64 },
+        { "portamento", "PORTAMENTO", 465, 246, 64 },
+        { "lfoRate", "FREQUENCY", 610, 246, 64 },
+        { "delayVib", "DELAY VIB.", 775, 246, 64 },
+        { "vcoLfo", "LFO", 855, 246, 64 },
+        { "vcoEnv", "ENV 1", 935, 246, 64 },
+        { "vcfLfo", "LFO", 1120, 246, 64 },
+        { "vcfEnv", "ENV 1", 1205, 246, 64 },
+        { "vcfExp", "EXP. PEDAL", 1290, 242, 78 }
     };
 
     // Only controls represented by physical switches are placed on the plate.
@@ -261,10 +261,11 @@ private:
         g.setColour(juce::Colour(0xffaeb5b4));
         g.drawRoundedRectangle((float)x, (float)y, (float)w, (float)h, 2.0f, 0.8f);
         g.setColour(blue);
-        g.fillRect((float)x + 8.0f, (float)y + 25.0f, (float)w - 16.0f, 0.0f);
+        
         g.setColour(juce::Colour(0xffe3e6e0));
         g.setFont(juce::Font(juce::FontOptions(10.0f, juce::Font::bold)));
-        g.drawText(name, x + 5, y + 4, w - 10, 17, juce::Justification::centred);
+        const int labelY = h > 130 ? y + 4 : y + h - 18;
+        g.drawText(name, x + 5, labelY, w - 10, 14, juce::Justification::centred);
     }
 
     void drawLegend(juce::Graphics& g, const juce::String& text, int x, int y, int w, int h)
