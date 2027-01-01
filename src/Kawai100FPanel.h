@@ -117,6 +117,22 @@ public:
         drawLegend(g, "GAIN", 1340, 78, 70, 10);
         drawLegend(g, "CUT OFF", 1448, 78, 75, 10);
 
+        // Printed legends along the lower control row.
+        drawLegend(g, "VOLUME", 270, 314, 72, 12);
+        drawLegend(g, "PORTAMENTO", 450, 314, 82, 12);
+        drawLegend(g, "FREQUENCY", 580, 314, 76, 12);
+        drawLegend(g, "DELAY VIB.", 760, 314, 76, 12);
+        drawLegend(g, "LFO", 850, 314, 64, 12);
+        drawLegend(g, "ENV I / II", 915, 314, 76, 12);
+        drawLegend(g, "LFO", 1110, 314, 64, 12);
+        drawLegend(g, "ENV I", 1195, 314, 64, 12);
+        drawLegend(g, "EXP. PEDAL", 1280, 314, 76, 12);
+
+        // Three-position portamento switch legends.
+        drawLegend(g, "A", 360, 260, 20, 10);
+        drawLegend(g, "B", 360, 282, 20, 10);
+        drawLegend(g, "C", 360, 304, 20, 10);
+
 
         // Signal-flow strokes and small arrowheads printed on the original plate.
         g.setColour(juce::Colour(0xffd6d9d5).withAlpha(0.9f));
@@ -209,16 +225,16 @@ private:
     // Engineering-only options (anti-clip, mains simulation and filter mod)
     // stay in the processor state and are deliberately not printed as hardware.
     static constexpr ChoiceDef choiceDefs[] = {
-        { "source", "SOURCE", 1018, 112, 34 },
+        { "source", "AUDIO / NOISE", 1018, 112, 34 },
         { "vcoWave", "WAVE", 958, 112, 34 },
-        { "portamentoMode", "MODE", 390, 262, 34 },
-        { "vcfModSource", "VCF SOURCE", 1060, 262, 38 },
+        { "portamentoMode", "A / B / C", 390, 262, 34 },
+        { "vcfModSource", "EXP / VCO", 1060, 262, 38 },
         { "lfoWave", "WAVE", 670, 262, 34 },
-        { "vcoEnvSource", "VCO ENV", 980, 262, 34 },
-        { "envTrigger", "TRIGGER", 478, 112, 18 },
-        { "env1Mode", "ENV I MODE", 270, 112, 34 },
-        { "env2Mode", "ENV II MODE", 513, 112, 34 },
-        { "vcaModSource", "VCA SOURCE", 1448, 262, 34 }
+        { "vcoEnvSource", "ENV I / II", 980, 262, 34 },
+        { "envTrigger", "KYBD / LFO", 478, 112, 18 },
+        { "env1Mode", "ENV I", 270, 112, 34 },
+        { "env2Mode", "ENV II", 513, 112, 34 },
+        { "vcaModSource", "KYBD / ENV I", 1448, 262, 34 }
     };
 
     class SwitchLook final : public juce::LookAndFeel_V4
@@ -311,8 +327,8 @@ private:
         
         g.setColour(juce::Colour(0xffe3e6e0));
         g.setFont(juce::Font(juce::FontOptions(10.0f, juce::Font::bold)));
-        const int labelY = h > 130 ? y + 4 : y + h - 18;
-        g.drawText(name, x + 5, labelY, w - 10, 14, juce::Justification::centred);
+        if (h > 130)
+            g.drawText(name, x + 5, y + 4, w - 10, 14, juce::Justification::centred);
     }
 
     void drawLegend(juce::Graphics& g, const juce::String& text, int x, int y, int w, int h)
