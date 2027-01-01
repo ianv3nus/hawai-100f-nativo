@@ -228,8 +228,14 @@ public:
           keys(p.keyboard, juce::MidiKeyboardComponent::horizontalKeyboard),
           pedals(p.effects), rack(p.effects) {
         const juce::Colour back(0xff10151b);
-        keys.setAvailableRange(36, 72); // three octaves, C to C: 37 physical keys
+        keys.setAvailableRange(36, 72); // C2-C5: 37 physical keys, 22 white keys
         keys.setScrollButtonsVisible(false);
+        keys.setColour(juce::MidiKeyboardComponent::whiteNoteColourId, juce::Colour(0xffeee9d8));
+        keys.setColour(juce::MidiKeyboardComponent::blackNoteColourId, juce::Colour(0xff17191b));
+        keys.setColour(juce::MidiKeyboardComponent::keySeparatorLineColourId, juce::Colour(0xff444b4d));
+        keys.setColour(juce::MidiKeyboardComponent::mouseOverKeyOverlayColourId, juce::Colour(0xff168ac5).withAlpha(0.22f));
+        keys.setColour(juce::MidiKeyboardComponent::keyDownOverlayColourId, juce::Colour(0xff168ac5).withAlpha(0.42f));
+        keys.setColour(juce::MidiKeyboardComponent::textLabelColourId, juce::Colour(0xff8e9697));
         synth.addAndMakeVisible(controls);
         synth.onResize = [this] {
             auto area = synth.getLocalBounds().toFloat().reduced(8.0f);
@@ -251,7 +257,7 @@ public:
     void resized() override {
         auto area = getLocalBounds();
         auto keyArea = area.removeFromBottom(132);
-        keys.setKeyWidth((float)keyArea.getWidth() / 37.0f);
+        keys.setKeyWidth((float)keyArea.getWidth() / 22.0f);
         keys.setBounds(keyArea);
         tabs.setBounds(area);
     }
