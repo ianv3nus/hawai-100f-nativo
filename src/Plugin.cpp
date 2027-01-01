@@ -225,7 +225,8 @@ public:
             : requestedName.trim();
         juce::ValueTree preset("PRESET");
         preset.setProperty("name", cleanName, nullptr);
-        for (auto& c : choices()) preset.setProperty(c.id, (int) choiceValues[&c - choices().data()]->load(), nullptr);
+        for (size_t i = 0; i < choices().size(); ++i)
+            preset.setProperty(choices()[i].id, (int) choiceValues[i]->load(), nullptr);
         for (size_t i = 0; i < numbers().size(); ++i)
             preset.setProperty(numbers()[i].id, numberValues[i]->load(), nullptr);
         userPresetBank.addChild(preset, 0, nullptr);
