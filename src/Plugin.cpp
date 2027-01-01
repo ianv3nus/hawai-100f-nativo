@@ -296,12 +296,14 @@ public:
                     }
                 }
                 state.replaceState(tree);
+                if (onStateLoaded && juce::MessageManager::existsAndIsCurrentThread()) onStateLoaded();
             }
     }
 
     bool hasEditor() const override { return true; }
     juce::AudioProcessorEditor* createEditor() override;
 
+    std::function<void()> onStateLoaded;
     juce::MidiKeyboardState keyboard;
     fx::Effects effects;
     juce::AudioProcessorValueTreeState& parameters() noexcept { return state; }
@@ -389,7 +391,7 @@ public:
         addAndMakeVisible(renameButton);
         addAndMakeVisible(deleteButton);
         name.setText("Mi preset", juce::dontSendNotification);
-        description.setTextToShowWhenEmpty("Descripción opcional", juce::Colours::grey);
+        description.setTextToShowWhenEmpty(juce::String::fromUTF8("Descripci\303\263n opcional"), juce::Colours::grey);
         presetList.onChange = [this] {
             const int id = presetList.getSelectedId();
             if (id >= 1 && id <= hawai::NUM_PRESETS) {
@@ -465,7 +467,7 @@ private:
     void refresh() {
         const int previous = presetList.getSelectedId();
         presetList.clear(juce::dontSendNotification);
-        presetList.addSectionHeading("Manual 100F · registros originales");
+        presetList.addSectionHeading(juce::String::fromUTF8("Manual 100F \302\267 registros originales"));
         for (int i = 0; i < 10; ++i)
             presetList.addItem(processor.getProgramName(i), i + 1);
         if (processor.getUserPresetCount() > 0) {
@@ -473,7 +475,7 @@ private:
             for (int i = 0; i < processor.getUserPresetCount(); ++i)
                 presetList.addItem(processor.getUserPresetName(i), hawai::NUM_PRESETS + i + 1);
         }
-        presetList.addSectionHeading("Fábrica / Demo");
+        presetList.addSectionHeading(juce::String::fromUTF8("F\303\241brica / Demo"));
         for (int i = 10; i < hawai::NUM_PRESETS; ++i)
             presetList.addItem(processor.getProgramName(i), i + 1);
         const int maxId = hawai::NUM_PRESETS + processor.getUserPresetCount();
@@ -503,9 +505,9 @@ public:
     explicit CircuitPanel(juce::AudioProcessorValueTreeState& state) {
         topology.addItem("Original", 1);
         topology.addItem("470 ohm mod", 2);
+        mains.addItem(juce::String::fromUTF8("220 V \302\267 50 Hz"), 1);
+        mains.addItem(juce::String::fromUTF8("100 V \302\267 60 Hz"), 2);
         mains.addItem("Sin zumbido", 3);
-        mains.addItem("220 V · 50 Hz", 1);
-        mains.addItem("100 V · 60 Hz", 2);
         mainsAmount.setSliderStyle(juce::Slider::LinearHorizontal);
         mainsAmount.setTextBoxStyle(juce::Slider::TextBoxRight, false, 64, 22);
         mainsAmount.setRange(0.0, 1.0, 0.001);
@@ -614,31 +616,34 @@ private:
     bool fftMode = false;
 };
 
-// The Sinte tab is a fully vector-drawn, interactive Kawai 100F control surface.
-// Every synth parameter is exposed on the faceplate and attached to the APVTS.
-// Pedalera, RV-4 and the MIDI keyboard remain available.
-class HawaiEditor : public juce::AudioProcessorEditor {
+// Tabs with the synth panel, the effects and the settings above a 37-key keyboard.
+// Everything is laid out at 1440 x 780 and scaled to whatever size the window has.
+class HawaiEditor : public juce::AudioProcessorEditor, private juce::Timer {
+    static constexpr int W = 1440, H = 780;
+
 public:
     explicit HawaiEditor(HawaiProcessor& p)
-        : AudioProcessorEditor(p), processor(p), controls(p.parameters()),
+        : AudioProcessorEditor(p), processor(p),
+          controls(p.parameters(), [&p] { return ! p.isSuspended(); }, [&p] (bool on) { p.reset(); p.suspendProcessing(! on); }),
           keys(p.keyboard, juce::MidiKeyboardComponent::horizontalKeyboard),
           pedals(p.effects), rack(p.effects), presets(p), circuit(p.parameters()), scope(p) {
-        const juce::Colour back(0xff10151b);
+        setLookAndFeel(&look);
+        const juce::Colour back = ui::back;
         keys.setAvailableRange(41, 77); // F2-F5: same 37-note range as the web version
         keys.setScrollButtonsVisible(false);
+        keys.setKeyPressBaseOctave(4);
         keys.setColour(juce::MidiKeyboardComponent::whiteNoteColourId, juce::Colour(0xffeee9d8));
         keys.setColour(juce::MidiKeyboardComponent::blackNoteColourId, juce::Colour(0xff17191b));
         keys.setColour(juce::MidiKeyboardComponent::keySeparatorLineColourId, juce::Colour(0xff444b4d));
-        keys.setColour(juce::MidiKeyboardComponent::mouseOverKeyOverlayColourId, juce::Colour(0xff168ac5).withAlpha(0.22f));
-        keys.setColour(juce::MidiKeyboardComponent::keyDownOverlayColourId, juce::Colour(0xff168ac5).withAlpha(0.42f));
-        keys.setColour(juce::MidiKeyboardComponent::textLabelColourId, juce::Colour(0xff8e9697));
+        keys.setColour(juce::MidiKeyboardComponent::mouseOverKeyOverlayColourId, ui::accent.withAlpha(0.22f));
+        keys.setColour(juce::MidiKeyboardComponent::keyDownOverlayColourId, ui::accent.withAlpha(0.42f));
         synth.addAndMakeVisible(controls);
         synth.onResize = [this] {
-            auto area = synth.getLocalBounds().toFloat().reduced(8.0f);
-            const float scale = juce::jmin(area.getWidth() / 1800.0f, area.getHeight() / 450.0f);
-            const int w = juce::roundToInt(1800.0f * scale);
-            const int h = juce::roundToInt(450.0f * scale);
-            controls.setBounds((synth.getWidth() - w) / 2, (synth.getHeight() - h) / 2, w, h);
+            const float scale = juce::jmin((synth.getWidth() - 12) / (float) Kawai100FPanel::width,
+                                           (synth.getHeight() - 12) / (float) Kawai100FPanel::height);
+            controls.setTransform(juce::AffineTransform::scale(scale).translated(
+                (synth.getWidth() - Kawai100FPanel::width * scale) * 0.5f,
+                (synth.getHeight() - Kawai100FPanel::height * scale) * 0.5f));
         };
         tabs.addTab("Sinte", back, &synth, false);
         tabs.addTab("Pedalera", back, &pedals, false);
@@ -646,38 +651,47 @@ public:
         tabs.addTab("Presets", back, &presets, false);
         tabs.addTab("Circuito", back, &circuit, false);
         tabs.addTab("Monitor", back, &scope, false);
-        addAndMakeVisible(tabs);
-        addAndMakeVisible(keys);
+        root.addAndMakeVisible(tabs);
+        root.addAndMakeVisible(keys);
+        addAndMakeVisible(root);
+        root.setBounds(0, 0, W, H);
+        tabs.setBounds(0, 0, W, 574);
+        keys.setBounds(42, 578, W - 84, H - 578);
+        keys.setKeyWidth((float) keys.getWidth() / 22.0f);
+        sendLookAndFeelChange(); // children built before the look was set
+
+        processor.onStateLoaded = [this] { pedals.rebuild(); rack.rebuild(); };
         setResizable(true, true);
-        setSize(1800, 850);
-        setResizeLimits(1200, 650, 4000, 2600);
+        getConstrainer()->setFixedAspectRatio((double) W / H);
+        setResizeLimits(W * 7 / 10, H * 7 / 10, W * 2, H * 2);
+        // Start as large as fits comfortably on the screen.
+        double scale = 1.0;
+        if (auto* display = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay())
+            scale = juce::jlimit(0.7, 1.0, juce::jmin(display->userArea.getWidth() / (double) W,
+                                                      (display->userArea.getHeight() - 110) / (double) H));
+        setSize(juce::roundToInt(W * scale), juce::roundToInt(H * scale));
+        startTimerHz(4);
     }
-    void paint(juce::Graphics& g) override {
-        g.fillAll(juce::Colour(0xff090c10));
-        auto keyArea = getLocalBounds().removeFromBottom(320);
-        juce::ColourGradient wood(juce::Colour(0xff68472d), 0.0f, (float)keyArea.getY(),
-                                  juce::Colour(0xff281a12), 0.0f, (float)keyArea.getBottom(), false);
-        g.setGradientFill(wood);
-        g.fillRect((float)keyArea.getX(), (float)keyArea.getY(), 42.0f, (float)keyArea.getHeight());
-        g.fillRect((float)keyArea.getRight() - 42.0f, (float)keyArea.getY(), 42.0f, (float)keyArea.getHeight());
-        g.setColour(juce::Colour(0xffa27a4e).withAlpha(0.35f));
-        g.drawVerticalLine(41, (float)keyArea.getY(), (float)keyArea.getBottom());
-        g.drawVerticalLine(keyArea.getRight() - 42, (float)keyArea.getY(), (float)keyArea.getBottom());
+    ~HawaiEditor() override {
+        processor.onStateLoaded = nullptr;
+        setLookAndFeel(nullptr);
     }
-    void resized() override {
-        auto area = getLocalBounds();
-        auto keyArea = area.removeFromBottom(320);
-        auto keysArea = keyArea.reduced(42, 0);
-        keys.setKeyWidth((float)keysArea.getWidth() / 22.0f);
-        keys.setBounds(keysArea);
-        tabs.setBounds(area);
-    }
+    void paint(juce::Graphics& g) override { g.fillAll(ui::back); }
+    void resized() override { root.setTransform(juce::AffineTransform::scale((float) getWidth() / W)); }
+
 private:
     struct Page : juce::Component {
         std::function<void()> onResize;
         void resized() override { if (onResize) onResize(); }
     };
+    // The computer keyboard plays notes, so the keyboard takes the focus when nothing else has it.
+    void timerCallback() override {
+        if (isShowing() && juce::Component::getCurrentlyFocusedComponent() == nullptr) keys.grabKeyboardFocus();
+    }
+
     HawaiProcessor& processor;
+    ui::Look look;
+    juce::Component root;
     Page synth;
     Kawai100FPanel controls;
     juce::MidiKeyboardComponent keys;
@@ -686,6 +700,7 @@ private:
     PresetPanel presets;
     CircuitPanel circuit;
     ScopePanel scope;
+    juce::TooltipWindow tooltips { this, 500 };
     juce::TabbedComponent tabs { juce::TabbedButtonBar::TabsAtTop };
 };
 

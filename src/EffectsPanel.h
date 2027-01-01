@@ -2,6 +2,7 @@
 #pragma once
 #include <juce_gui_basics/juce_gui_basics.h>
 #include "fx/Effects.h"
+#include "Ui.h"
 
 // A rotary control with its name underneath.
 struct Knob : juce::Component {
@@ -11,10 +12,13 @@ struct Knob : juce::Component {
         slider.setRange(min, max, 0.01);
         slider.setValue(value, juce::dontSendNotification);
         slider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 56, 16);
+        slider.setWantsKeyboardFocus(false);
+        slider.setColour(juce::Slider::textBoxTextColourId, ui::dim);
+        slider.setColour(juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
         slider.onValueChange = [this, changed] { changed(slider.getValue()); };
         label.setText(name, juce::dontSendNotification);
         label.setJustificationType(juce::Justification::centred);
-        label.setFont(juce::Font(juce::FontOptions(12.0f)));
+        label.setFont(ui::font(11.0f, true));
         addAndMakeVisible(slider);
         addAndMakeVisible(label);
     }
@@ -40,7 +44,7 @@ public:
             const auto id = saved["id"].toString();
             s = {};
             s.pedal = std::make_unique<juce::ComboBox>();
-            s.pedal->addItem("(vacio)", 1);
+            s.pedal->addItem(juce::String::fromUTF8("(vac\xc3\xado)"), 1);
             juce::var def;
             for (int d = 0; d < defs.size(); ++d) {
                 s.pedal->addItem(defs[d]["name"].toString(), d + 2);
@@ -84,20 +88,35 @@ public:
             }
         }
         resized();
+        repaint();
+    }
+
+    void paint(juce::Graphics& g) override {
+        auto area = getLocalBounds().reduced(8);
+        const int width = area.getWidth() / 3;
+        for (int i = 0; i < 3; ++i) {
+            const auto card = area.removeFromLeft(width).reduced(4, 0);
+            ui::drawCard(g, card, "PEDAL " + juce::String(i + 1));
+            if (slots[i].on == nullptr) {
+                g.setColour(ui::dim);
+                g.setFont(ui::font(14.0f));
+                g.drawText(juce::String::fromUTF8("Eleg\xc3\xad un pedal en la lista"), card, juce::Justification::centred);
+            }
+        }
     }
 
     void resized() override {
         auto area = getLocalBounds().reduced(8);
         const int width = area.getWidth() / 3;
         for (auto& s : slots) {
-            auto column = area.removeFromLeft(width).reduced(6, 0);
+            auto column = area.removeFromLeft(width).reduced(20, 0).withTrimmedTop(36);
             if (s.pedal == nullptr) continue;
             s.pedal->setBounds(column.removeFromTop(28));
             if (s.on != nullptr) s.on->setBounds(column.removeFromTop(28));
             if (s.mode != nullptr) s.mode->setBounds(column.removeFromTop(28));
             const int perRow = 3, w = column.getWidth() / perRow;
             for (size_t k = 0; k < s.knobs.size(); ++k)
-                s.knobs[k]->setBounds(column.getX() + (int) (k % perRow) * w, column.getY() + 8 + (int) (k / perRow) * 88, w, 86);
+                s.knobs[k]->setBounds(column.getX() + (int) (k % perRow) * w, column.getY() + 16 + (int) (k / perRow) * 112, w, 104);
         }
     }
 
@@ -168,10 +187,10 @@ public:
     void resized() override {
         view.setBounds(getLocalBounds());
         const int width = std::max(600, view.getMaximumVisibleWidth());
-        content.setSize(width, 120 + 4 * 128);
+        content.setSize(width, 104 + 4 * 108);
         if (power == nullptr) return;
         auto area = content.getLocalBounds().reduced(8);
-        auto top = area.removeFromTop(104);
+        auto top = area.removeFromTop(88);
         auto knobs = top.removeFromRight(150);
         mix->setBounds(knobs.removeFromLeft(75).withHeight(86));
         level->setBounds(knobs.withHeight(86));
@@ -182,12 +201,14 @@ public:
         program->setBounds(row.removeFromLeft(row.getWidth() * 2 / 3).withTrimmedRight(8));
         routing->setBounds(row);
         for (auto& s : sections) {
-            auto block = area.removeFromTop(128);
-            auto head = block.removeFromTop(32);
+            auto block = area.removeFromTop(108).reduced(0, 2);
+            content.cards[&s - sections] = block;
+            block = block.reduced(8, 2);
+            auto head = block.removeFromTop(28);
             s.on->setBounds(head.removeFromLeft(70));
             s.algorithm->setBounds(head.removeFromLeft(260).reduced(0, 2));
             const int w = block.getWidth() / 8;
-            for (auto* k : s.knobs) k->setBounds(block.removeFromLeft(w).withHeight(88));
+            for (auto* k : s.knobs) k->setBounds(block.removeFromLeft(w).withHeight(78));
         }
     }
 
@@ -230,7 +251,13 @@ private:
     };
     fx::Effects& effects;
     juce::Viewport view;
-    juce::Component content;
+    struct Content : juce::Component {
+        juce::Rectangle<int> cards[4];
+        void paint(juce::Graphics& g) override {
+            g.setColour(ui::card);
+            for (const auto& c : cards) g.fillRoundedRectangle(c.toFloat(), 8.0f);
+        }
+    } content;
     std::vector<std::unique_ptr<juce::Component>> items;
     juce::ToggleButton *power = nullptr, *light = nullptr;
     juce::ComboBox *program = nullptr, *routing = nullptr;
