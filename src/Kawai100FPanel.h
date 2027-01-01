@@ -187,7 +187,8 @@ public:
 
         for (size_t i = 0; i < combos.size(); ++i) {
             const auto& d = choiceDefs[i];
-            choiceLabels[i]->setBounds(R(d.x - 8, d.y - 17, d.w + 16, 13));
+            const int labelWidth = juce::jmax(50, d.w + 16);
+            choiceLabels[i]->setBounds(R(d.x + (d.w - labelWidth) / 2, d.y - 17, labelWidth, 13));
             combos[i]->setBounds(R(d.x, d.y, d.w, 24));
         }
 
