@@ -241,6 +241,15 @@ public:
             if (preset.hasProperty(n.id)) set(n.id, (float) preset.getProperty(n.id));
         }
     }
+    void overwriteUserPreset(int index) {
+        if (index < 0 || index >= userPresetBank.getNumChildren()) return;
+        auto preset = userPresetBank.getChild(index);
+        for (size_t i = 0; i < choices().size(); ++i)
+            preset.setProperty(choices()[i].id, (int) choiceValues[i]->load(), nullptr);
+        for (size_t i = 0; i < numbers().size(); ++i)
+            preset.setProperty(numbers()[i].id, numberValues[i]->load(), nullptr);
+        persistUserPresetBank();
+    }
     void renameUserPreset(int index, const juce::String& requestedName) {
         const auto cleanName = requestedName.trim();
         if (index < 0 || index >= userPresetBank.getNumChildren() || cleanName.isEmpty()) return;
@@ -345,6 +354,7 @@ public:
         addAndMakeVisible(presetList);
         addAndMakeVisible(name);
         addAndMakeVisible(saveButton);
+        addAndMakeVisible(overwriteButton);
         addAndMakeVisible(renameButton);
         addAndMakeVisible(deleteButton);
         name.setText("Mi preset", juce::dontSendNotification);
@@ -363,6 +373,13 @@ public:
             processor.saveUserPreset(name.getText());
             refresh();
             presetList.setSelectedId(hawai::NUM_PRESETS + 1, juce::sendNotification);
+        };
+        overwriteButton.onClick = [this] {
+            const int id = presetList.getSelectedId();
+            if (id > hawai::NUM_PRESETS) {
+                processor.overwriteUserPreset(id - hawai::NUM_PRESETS - 1);
+                name.setText(processor.getUserPresetName(id - hawai::NUM_PRESETS - 1), juce::dontSendNotification);
+            }
         };
         renameButton.onClick = [this] {
             const int id = presetList.getSelectedId();
@@ -401,6 +418,8 @@ public:
         auto buttons = area.removeFromTop(30);
         saveButton.setBounds(buttons.removeFromLeft(100));
         buttons.removeFromLeft(8);
+        overwriteButton.setBounds(buttons.removeFromLeft(100));
+        buttons.removeFromLeft(8);
         renameButton.setBounds(buttons.removeFromLeft(100));
         buttons.removeFromLeft(8);
         deleteButton.setBounds(buttons.removeFromLeft(100));
@@ -413,14 +432,14 @@ private:
         presetList.addSectionHeading("Manual 100F · registros originales");
         for (int i = 0; i < 10; ++i)
             presetList.addItem(processor.getProgramName(i), i + 1);
-        presetList.addSectionHeading("Fábrica / Demo");
-        for (int i = 10; i < hawai::NUM_PRESETS; ++i)
-            presetList.addItem(processor.getProgramName(i), i + 1);
         if (processor.getUserPresetCount() > 0) {
             presetList.addSectionHeading("Mis presets");
             for (int i = 0; i < processor.getUserPresetCount(); ++i)
                 presetList.addItem(processor.getUserPresetName(i), hawai::NUM_PRESETS + i + 1);
         }
+        presetList.addSectionHeading("Fábrica / Demo");
+        for (int i = 10; i < hawai::NUM_PRESETS; ++i)
+            presetList.addItem(processor.getProgramName(i), i + 1);
         const int maxId = hawai::NUM_PRESETS + processor.getUserPresetCount();
         presetList.setSelectedId(previous >= 1 && previous <= maxId ? previous : 1,
                                  juce::dontSendNotification);
@@ -429,7 +448,8 @@ private:
     HawaiProcessor& processor;
     juce::ComboBox presetList;
     juce::TextEditor name;
-    juce::TextButton saveButton { "Guardar" }, renameButton { "Renombrar" }, deleteButton { "Eliminar" };
+    juce::TextButton saveButton { "Guardar" }, overwriteButton { "Actualizar" },
+        renameButton { "Renombrar" }, deleteButton { "Eliminar" };
 };
 
 // The Sinte tab is a fully vector-drawn, interactive Kawai 100F control surface.
