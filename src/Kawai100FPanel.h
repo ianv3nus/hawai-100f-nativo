@@ -22,7 +22,7 @@ public:
         addAndMakeVisible(rangeKnob);
         rangeAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(apvts, "footage", rangeKnob);
 
-        setSize(1800, 650);
+        setSize(1800, 450);
     }
 
     ~Kawai100FPanel() override
@@ -61,86 +61,86 @@ public:
         // Original blue horizontal rules: upper panel edge and lower logo rail.
         g.setColour(blue);
         g.fillRect(68.0f, 34.0f, (float)getWidth() - 136.0f, 4.0f);
-        g.fillRect(68.0f, 584.0f, (float)getWidth() - 136.0f, 3.0f);
+        g.fillRect(68.0f, 385.0f, (float)getWidth() - 136.0f, 3.0f);
 
         drawScrew(g, 49.0f, 52.0f); drawScrew(g, (float)getWidth() - 49.0f, 52.0f);
-        drawScrew(g, 49.0f, 558.0f); drawScrew(g, (float)getWidth() - 49.0f, 558.0f);
+        drawScrew(g, 49.0f, 365.0f); drawScrew(g, (float)getWidth() - 49.0f, 365.0f);
 
         // The actual top-row order of the 100F: ENV 1, ENV 2, VCO,
         // AUDIO INPUT / NOISE, VCF, VCA and HPF.
-        drawSection(g, "ENV 1", 82, 58, 235, 190);
-        drawSection(g, "ENV 2", 326, 58, 235, 190);
-        drawSection(g, "VCO", 570, 58, 270, 190);
-        drawSection(g, "AUDIO INPUT", 849, 58, 145, 190);
-        drawSection(g, "VCF", 1003, 58, 295, 190);
-        drawSection(g, "VCA", 1307, 58, 155, 190);
-        drawSection(g, "HPF", 1471, 58, 155, 190);
+        drawSection(g, "ENV I", 252, 52, 225, 160);
+        drawSection(g, "ENV II", 495, 52, 207, 160);
+        drawSection(g, "VCO", 720, 52, 216, 160);
+        drawSection(g, "AUDIO / NOISE", 945, 52, 135, 160);
+        drawSection(g, "VCF", 1098, 52, 216, 160);
+        drawSection(g, "VCA", 1332, 52, 90, 160);
+        drawSection(g, "HPF", 1440, 52, 90, 160);
 
         // Lower row follows the physical instrument from left to right.
-        drawSection(g, "VOLUME", 82, 263, 118, 274);
-        drawSection(g, "PORTAMENTO", 209, 263, 205, 274);
-        drawSection(g, "LOW FREQUENCY OSC.", 423, 263, 205, 274);
-        drawSection(g, "DELAY VIB.", 637, 263, 165, 274);
-        drawSection(g, "VCO MODULATION", 811, 263, 330, 274);
-        drawSection(g, "VCF MODULATION", 1150, 263, 330, 274);
-        drawSection(g, "KEYBOARD / POWER", 1489, 263, 137, 274);
+        drawSection(g, "VOLUME", 252, 222, 108, 112);
+        drawSection(g, "PORTAMENTO", 369, 222, 153, 112);
+        drawSection(g, "LFO", 531, 222, 189, 112);
+        drawSection(g, "VCO MODULATION", 729, 222, 234, 112);
+        drawSection(g, "VCF MODULATION", 1044, 222, 288, 112);
+        drawSection(g, "VCA MODULATION", 1404, 222, 126, 112);
+        drawSection(g, "POWER", 1538, 222, 82, 112);
 
         // Exact panel legends, retaining the restrained original typography.
-        drawLegend(g, "ATTACK", 128, 82, 82, 16);
-        drawLegend(g, "DECAY", 219, 82, 82, 16);
-        drawLegend(g, "ATTACK", 372, 82, 82, 16);
-        drawLegend(g, "DECAY", 463, 82, 82, 16);
-        drawLegend(g, "RANGE", 632, 82, 82, 16);
-        drawLegend(g, "TUNE", 748, 82, 72, 16);
-        drawLegend(g, "AUDIO IN", 858, 86, 58, 16);
-        drawLegend(g, "NOISE", 930, 86, 54, 16);
-        drawLegend(g, "CUT OFF", 1068, 82, 90, 16);
-        drawLegend(g, "PEAK", 1178, 82, 90, 16);
-        drawLegend(g, "GAIN", 1340, 82, 90, 16);
-        drawLegend(g, "CUT OFF", 1503, 82, 90, 16);
+        drawLegend(g, "ATTACK", 300, 72, 72, 12);
+        drawLegend(g, "DECAY", 390, 72, 72, 12);
+        drawLegend(g, "ATTACK", 543, 72, 72, 12);
+        drawLegend(g, "DECAY", 633, 72, 72, 12);
+        drawLegend(g, "RANGE", 765, 72, 72, 12);
+        drawLegend(g, "TUNE", 858, 72, 60, 12);
+        drawLegend(g, "AUDIO IN", 955, 78, 55, 12);
+        drawLegend(g, "NOISE", 1020, 78, 50, 12);
+        drawLegend(g, "CUT OFF", 1135, 72, 75, 12);
+        drawLegend(g, "PEAK", 1240, 72, 70, 12);
+        drawLegend(g, "GAIN", 1340, 72, 70, 12);
+        drawLegend(g, "CUT OFF", 1448, 72, 75, 12);
 
 
         // Signal-flow strokes and small arrowheads printed on the original plate.
         g.setColour(juce::Colour(0xffd6d9d5).withAlpha(0.9f));
-        g.drawLine(840.0f, 166.0f, 849.0f, 166.0f, 1.4f);
-        g.drawLine(994.0f, 166.0f, 1003.0f, 166.0f, 1.4f);
-        g.drawLine(1298.0f, 166.0f, 1307.0f, 166.0f, 1.4f);
-        g.drawLine(1462.0f, 166.0f, 1471.0f, 166.0f, 1.4f);
-        g.drawLine(1141.0f, 418.0f, 1150.0f, 418.0f, 1.2f);
-        g.drawLine(1480.0f, 418.0f, 1489.0f, 418.0f, 1.2f);
+        g.drawLine(936.0f, 132.0f, 945.0f, 132.0f, 1.4f);
+        g.drawLine(1080.0f, 132.0f, 1098.0f, 132.0f, 1.4f);
+        g.drawLine(1314.0f, 132.0f, 1332.0f, 132.0f, 1.4f);
+        g.drawLine(1422.0f, 132.0f, 1440.0f, 132.0f, 1.4f);
+        g.drawLine(963.0f, 278.0f, 1044.0f, 278.0f, 1.2f);
+        g.drawLine(1332.0f, 278.0f, 1404.0f, 278.0f, 1.2f);
 
         // Original lower logo strip.
         g.setColour(juce::Colour(0xffe4e6e2));
         g.setFont(juce::Font(juce::FontOptions(32.0f, juce::Font::bold)));
-        g.drawText("KAWAI", 90, 590, 205, 42, juce::Justification::centredLeft);
+        g.drawText("KAWAI", 90, 340, 205, 42, juce::Justification::centredLeft);
         g.setColour(blue);
         g.setFont(juce::Font(juce::FontOptions(31.0f, juce::Font::italic)));
-        g.drawText("Synthesizer-100F", 1215, 590, 365, 42, juce::Justification::centredRight);
-        g.fillRect(305.0f, 609.0f, 775.0f, 2.0f);
-        g.fillRect(1590.0f, 609.0f, 115.0f, 2.0f);
+        g.drawText("Synthesizer-100F", 1215, 340, 365, 42, juce::Justification::centredRight);
+        g.fillRect(305.0f, 360.0f, 775.0f, 2.0f);
+        g.fillRect(1590.0f, 360.0f, 115.0f, 2.0f);
 
         // Power lamp and switch remain in the far-right lower corner.
         g.setColour(juce::Colour(0xffd83d35));
-        g.fillEllipse(1550.0f, 320.0f, 18.0f, 18.0f);
+        g.fillEllipse(1560.0f, 238.0f, 14.0f, 14.0f);
         g.setColour(juce::Colour(0xfff7e5df));
-        g.drawEllipse(1549.0f, 319.0f, 20.0f, 20.0f, 1.0f);
+        g.drawEllipse(1559.0f, 237.0f, 16.0f, 16.0f, 1.0f);
         g.setColour(juce::Colour(0xffd0d2ce));
-        g.drawRoundedRectangle(1533.0f, 360.0f, 52.0f, 108.0f, 4.0f, 1.4f);
-        g.drawLine(1559.0f, 370.0f, 1559.0f, 410.0f, 3.0f);
+        g.drawRoundedRectangle(1545.0f, 260.0f, 46.0f, 54.0f, 4.0f, 1.4f);
+        g.drawLine(1568.0f, 268.0f, 1568.0f, 292.0f, 3.0f);
         g.setColour(juce::Colour(0xffe6e8e3));
         g.setFont(juce::Font(juce::FontOptions(10.0f, juce::Font::bold)));
-        g.drawText("POWER", 1515, 472, 88, 18, juce::Justification::centred);
+        g.drawText("POWER", 1540, 314, 60, 12, juce::Justification::centred);
 
         g.setColour(juce::Colour(0xffc7cbc7));
         g.setFont(juce::Font(juce::FontOptions(9.0f)));
-        g.drawText("KYBD TRIG", 1488, 500, 66, 15, juce::Justification::centred);
-        g.drawText("ENV 1", 1555, 500, 64, 15, juce::Justification::centred);
+        g.drawText("KYBD", 1410, 300, 48, 12, juce::Justification::centred);
+        g.drawText("ENV I", 1460, 300, 48, 12, juce::Justification::centred);
     }
 
     void resized() override
     {
         const float sx = (float)getWidth() / 1800.0f;
-        const float sy = (float)getHeight() / 650.0f;
+        const float sy = (float)getHeight() / 450.0f;
         auto R = [&] (int x, int y, int w, int h) {
             return juce::Rectangle<int>(juce::roundToInt(x * sx), juce::roundToInt(y * sy),
                                         juce::roundToInt(w * sx), juce::roundToInt(h * sy));
@@ -157,7 +157,7 @@ public:
             combos[i]->setBounds(R(d.x, d.y, d.w, 24));
         }
 
-        rangeKnob.setBounds(R(620, 104, 100, 100));
+        rangeKnob.setBounds(R(750, 86, 92, 92));
     }
 
 private:
@@ -167,23 +167,23 @@ private:
     // Eighteen physical faders, in the same order and relative positions as
     // the real panel. The rotary RANGE control is handled separately.
     static constexpr SliderDef sliderDefs[] = {
-        { "env1Attack", "ATTACK", 142, 111, 112 },
-        { "env1Decay", "DECAY", 232, 111, 112 },
-        { "env2Attack", "ATTACK", 386, 111, 112 },
-        { "env2Decay", "DECAY", 476, 111, 112 },
-        { "tune", "TUNE", 760, 111, 112 },
-        { "cutoff", "CUT OFF", 1080, 111, 112 },
-        { "peak", "PEAK", 1190, 111, 112 },
-        { "vcaGain", "GAIN", 1357, 111, 112 },
-        { "hpf", "CUT OFF", 1520, 111, 112 },
-        { "volume", "VOLUME", 112, 328, 168 },
-        { "portamento", "PORTAMENTO", 292, 328, 168 },
-        { "lfoRate", "FREQUENCY", 486, 328, 168 },
-        { "delayVib", "DELAY VIB.", 682, 328, 168 },
-        { "vcoLfo", "LFO", 850, 328, 168 },
-        { "vcoEnv", "ENV 1", 944, 328, 168 },
-        { "vcfLfo", "LFO", 1190, 328, 168 },
-        { "vcfEnv", "ENV 1", 1285, 328, 168 },
+        { "env1Attack", "ATTACK", 310, 92, 94 },
+        { "env1Decay", "DECAY", 400, 92, 94 },
+        { "env2Attack", "ATTACK", 553, 92, 94 },
+        { "env2Decay", "DECAY", 643, 92, 94 },
+        { "tune", "TUNE", 864, 92, 94 },
+        { "cutoff", "CUT OFF", 1145, 92, 94 },
+        { "peak", "PEAK", 1250, 92, 94 },
+        { "vcaGain", "GAIN", 1345, 92, 94 },
+        { "hpf", "CUT OFF", 1450, 92, 94 },
+        { "volume", "VOLUME", 278, 242, 78 },
+        { "portamento", "PORTAMENTO", 465, 242, 78 },
+        { "lfoRate", "FREQUENCY", 610, 242, 78 },
+        { "delayVib", "DELAY VIB.", 775, 242, 78 },
+        { "vcoLfo", "LFO", 855, 242, 78 },
+        { "vcoEnv", "ENV 1", 935, 242, 78 },
+        { "vcfLfo", "LFO", 1120, 242, 78 },
+        { "vcfEnv", "ENV 1", 1205, 242, 78 },
         { "vcfExp", "EXP. PEDAL", 1380, 328, 168 }
     };
 
@@ -191,16 +191,16 @@ private:
     // Engineering-only options (anti-clip, mains simulation and filter mod)
     // stay in the processor state and are deliberately not printed as hardware.
     static constexpr ChoiceDef choiceDefs[] = {
-        { "source", "SOURCE", 868, 167, 52 },
-        { "vcoWave", "WAVE", 765, 217, 62 },
-        { "portamentoMode", "MODE", 224, 352, 62 },
-        { "vcfModSource", "VCF SOURCE", 1050, 217, 210 },
-        { "lfoWave", "WAVE", 515, 466, 62 },
-        { "vcoEnvSource", "VCO ENV", 895, 466, 80 },
-        { "envTrigger", "TRIGGER", 280, 205, 92 },
-        { "env1Mode", "ENV 1 MODE", 130, 217, 92 },
-        { "env2Mode", "ENV 2 MODE", 374, 217, 92 },
-        { "vcaModSource", "VCA SOURCE", 1495, 520, 112 }
+        { "source", "SOURCE", 985, 112, 34 },
+        { "vcoWave", "WAVE", 955, 174, 44 },
+        { "portamentoMode", "MODE", 390, 266, 42 },
+        { "vcfModSource", "VCF SOURCE", 1060, 266, 80 },
+        { "lfoWave", "WAVE", 660, 266, 42 },
+        { "vcoEnvSource", "VCO ENV", 975, 266, 52 },
+        { "envTrigger", "TRIGGER", 475, 112, 42 },
+        { "env1Mode", "ENV 1 MODE", 320, 174, 48 },
+        { "env2Mode", "ENV 2 MODE", 565, 174, 48 },
+        { "vcaModSource", "VCA SOURCE", 1435, 266, 56 }
     };
 
     class RotaryLook final : public juce::LookAndFeel_V4
@@ -261,9 +261,9 @@ private:
         g.setColour(juce::Colour(0xffaeb5b4));
         g.drawRoundedRectangle((float)x, (float)y, (float)w, (float)h, 2.0f, 0.8f);
         g.setColour(blue);
-        g.fillRect((float)x + 8.0f, (float)y + 25.0f, (float)w - 16.0f, 2.0f);
+        g.fillRect((float)x + 8.0f, (float)y + 25.0f, (float)w - 16.0f, 0.0f);
         g.setColour(juce::Colour(0xffe3e6e0));
-        g.setFont(juce::Font(juce::FontOptions(12.0f, juce::Font::bold)));
+        g.setFont(juce::Font(juce::FontOptions(10.0f, juce::Font::bold)));
         g.drawText(name, x + 5, y + 4, w - 10, 17, juce::Justification::centred);
     }
 
