@@ -81,8 +81,8 @@ public:
         drawSection(g, "VOLUME", 252, 222, 108, 112);
         drawSection(g, "PORTAMENTO", 369, 222, 153, 112);
         drawSection(g, "LFO", 531, 222, 189, 112);
-        drawSection(g, "VCO MODULATION", 729, 222, 234, 112);
-        drawSection(g, "VCF MODULATION", 1044, 222, 288, 112);
+        drawSection(g, "VCO MODULATION", 729, 222, 289, 112);
+        drawSection(g, "VCF MODULATION", 1044, 222, 300, 112);
         drawSection(g, "VCA CONTROL", 1404, 222, 126, 112);
         drawSection(g, "POWER", 1538, 222, 82, 112);
 
@@ -199,7 +199,7 @@ private:
         { "lfoRate", "FREQUENCY", 610, 246, 64 },
         { "delayVib", "DELAY VIB.", 775, 246, 64 },
         { "vcoLfo", "LFO", 855, 246, 64 },
-        { "vcoEnv", "ENV 1", 935, 246, 64 },
+        { "vcoEnv", "ENV 1", 920, 246, 64 },
         { "vcfLfo", "LFO", 1120, 246, 64 },
         { "vcfEnv", "ENV 1", 1205, 246, 64 },
         { "vcfExp", "EXP. PEDAL", 1290, 246, 64 }
@@ -213,9 +213,9 @@ private:
         { "vcoWave", "WAVE", 958, 112, 34 },
         { "portamentoMode", "MODE", 390, 262, 34 },
         { "vcfModSource", "VCF SOURCE", 1060, 262, 38 },
-        { "lfoWave", "WAVE", 660, 262, 34 },
-        { "vcoEnvSource", "VCO ENV", 975, 262, 34 },
-        { "envTrigger", "TRIGGER", 475, 112, 34 },
+        { "lfoWave", "WAVE", 670, 262, 34 },
+        { "vcoEnvSource", "VCO ENV", 980, 262, 34 },
+        { "envTrigger", "TRIGGER", 478, 112, 18 },
         { "env1Mode", "ENV I MODE", 270, 112, 34 },
         { "env2Mode", "ENV II MODE", 513, 112, 34 },
         { "vcaModSource", "VCA SOURCE", 1448, 262, 34 }
