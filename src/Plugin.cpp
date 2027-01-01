@@ -239,9 +239,9 @@ public:
         synth.addAndMakeVisible(controls);
         synth.onResize = [this] {
             auto area = synth.getLocalBounds().toFloat().reduced(8.0f);
-            const float scale = juce::jmin(area.getWidth() / 1800.0f, area.getHeight() / 650.0f);
+            const float scale = juce::jmin(area.getWidth() / 1800.0f, area.getHeight() / 450.0f);
             const int w = juce::roundToInt(1800.0f * scale);
-            const int h = juce::roundToInt(650.0f * scale);
+            const int h = juce::roundToInt(450.0f * scale);
             controls.setBounds((synth.getWidth() - w) / 2, (synth.getHeight() - h) / 2, w, h);
         };
         tabs.addTab("Sinte", back, &synth, false);
