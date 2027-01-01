@@ -336,6 +336,102 @@ private:
 #include "EffectsPanel.h"
 #include "Kawai100FPanel.h"
 
+// Preset management lives on its own tab so the original hardware faceplate
+// remains untouched. Built-in order follows the web selector; user patches
+// are shared by Standalone and VST3 through the same application-data bank.
+class PresetPanel final : public juce::Component {
+public:
+    explicit PresetPanel(HawaiProcessor& p) : processor(p) {
+        addAndMakeVisible(presetList);
+        addAndMakeVisible(name);
+        addAndMakeVisible(saveButton);
+        addAndMakeVisible(renameButton);
+        addAndMakeVisible(deleteButton);
+        name.setText("Mi preset", juce::dontSendNotification);
+        presetList.onChange = [this] {
+            const int id = presetList.getSelectedId();
+            if (id >= 1 && id <= hawai::NUM_PRESETS) {
+                processor.setCurrentProgram(id - 1);
+                name.setText(processor.getProgramName(id - 1), juce::dontSendNotification);
+            } else if (id > hawai::NUM_PRESETS) {
+                const int index = id - hawai::NUM_PRESETS - 1;
+                processor.loadUserPreset(index);
+                name.setText(processor.getUserPresetName(index), juce::dontSendNotification);
+            }
+        };
+        saveButton.onClick = [this] {
+            processor.saveUserPreset(name.getText());
+            refresh();
+            presetList.setSelectedId(hawai::NUM_PRESETS + 1, juce::sendNotification);
+        };
+        renameButton.onClick = [this] {
+            const int id = presetList.getSelectedId();
+            if (id > hawai::NUM_PRESETS) {
+                processor.renameUserPreset(id - hawai::NUM_PRESETS - 1, name.getText());
+                refresh();
+                presetList.setSelectedId(id, juce::dontSendNotification);
+            }
+        };
+        deleteButton.onClick = [this] {
+            const int id = presetList.getSelectedId();
+            if (id > hawai::NUM_PRESETS) {
+                processor.deleteUserPreset(id - hawai::NUM_PRESETS - 1);
+                refresh();
+                presetList.setSelectedId(1, juce::sendNotification);
+            }
+        };
+        refresh();
+    }
+
+    void paint(juce::Graphics& g) override {
+        g.fillAll(juce::Colour(0xff10151b));
+        g.setColour(juce::Colour(0xffc8ceca));
+        g.setFont(juce::Font(juce::FontOptions(14.0f, juce::Font::bold)));
+        g.drawText("BANCO DE PRESETS", getLocalBounds().reduced(16).removeFromTop(28),
+                   juce::Justification::centredLeft);
+    }
+
+    void resized() override {
+        auto area = getLocalBounds().reduced(16);
+        area.removeFromTop(42);
+        presetList.setBounds(area.removeFromTop(32).removeFromLeft(420));
+        area.removeFromTop(12);
+        name.setBounds(area.removeFromTop(30).removeFromLeft(300));
+        area.removeFromTop(12);
+        auto buttons = area.removeFromTop(30);
+        saveButton.setBounds(buttons.removeFromLeft(100));
+        buttons.removeFromLeft(8);
+        renameButton.setBounds(buttons.removeFromLeft(100));
+        buttons.removeFromLeft(8);
+        deleteButton.setBounds(buttons.removeFromLeft(100));
+    }
+
+private:
+    void refresh() {
+        const int previous = presetList.getSelectedId();
+        presetList.clear(juce::dontSendNotification);
+        presetList.addSectionHeading("Manual 100F · registros originales");
+        for (int i = 0; i < 10; ++i)
+            presetList.addItem(processor.getProgramName(i), i + 1);
+        presetList.addSectionHeading("Fábrica / Demo");
+        for (int i = 10; i < hawai::NUM_PRESETS; ++i)
+            presetList.addItem(processor.getProgramName(i), i + 1);
+        if (processor.getUserPresetCount() > 0) {
+            presetList.addSectionHeading("Mis presets");
+            for (int i = 0; i < processor.getUserPresetCount(); ++i)
+                presetList.addItem(processor.getUserPresetName(i), hawai::NUM_PRESETS + i + 1);
+        }
+        const int maxId = hawai::NUM_PRESETS + processor.getUserPresetCount();
+        presetList.setSelectedId(previous >= 1 && previous <= maxId ? previous : 1,
+                                 juce::dontSendNotification);
+    }
+
+    HawaiProcessor& processor;
+    juce::ComboBox presetList;
+    juce::TextEditor name;
+    juce::TextButton saveButton { "Guardar" }, renameButton { "Renombrar" }, deleteButton { "Eliminar" };
+};
+
 // The Sinte tab is a fully vector-drawn, interactive Kawai 100F control surface.
 // Every synth parameter is exposed on the faceplate and attached to the APVTS.
 // Pedalera, RV-4 and the MIDI keyboard remain available.
@@ -344,7 +440,7 @@ public:
     explicit HawaiEditor(HawaiProcessor& p)
         : AudioProcessorEditor(p), processor(p), controls(p.parameters()),
           keys(p.keyboard, juce::MidiKeyboardComponent::horizontalKeyboard),
-          pedals(p.effects), rack(p.effects) {
+          pedals(p.effects), rack(p.effects), presets(p) {
         const juce::Colour back(0xff10151b);
         keys.setAvailableRange(41, 77); // F2-F5: same 37-note range as the web version
         keys.setScrollButtonsVisible(false);
@@ -365,6 +461,7 @@ public:
         tabs.addTab("Sinte", back, &synth, false);
         tabs.addTab("Pedalera", back, &pedals, false);
         tabs.addTab("RV-4", back, &rack, false);
+        tabs.addTab("Presets", back, &presets, false);
         addAndMakeVisible(tabs);
         addAndMakeVisible(keys);
         setResizable(true, true);
@@ -402,6 +499,7 @@ private:
     juce::MidiKeyboardComponent keys;
     PedalPanel pedals;
     RackPanel rack;
+    PresetPanel presets;
     juce::TabbedComponent tabs { juce::TabbedButtonBar::TabsAtTop };
 };
 
