@@ -264,7 +264,7 @@ private:
     {
     public:
         void drawLinearSlider(juce::Graphics& g, int x, int y, int w, int h, float pos,
-                              float, float, juce::Slider::SliderStyle, juce::Slider&) override
+                              float, float, juce::Slider::SliderStyle, juce::Slider& slider) override
         {
             const float cx = (float)x + (float)w * 0.5f;
             juce::Rectangle<float> track(cx - 2.0f, (float)y + 4.0f, 4.0f, (float)h - 8.0f);
@@ -275,9 +275,10 @@ private:
             juce::Rectangle<float> cap(cx - 19.0f, pos - 6.0f, 38.0f, 12.0f);
             g.setColour(juce::Colours::black.withAlpha(0.75f));
             g.fillRoundedRectangle(cap.translated(1.0f, 2.0f), 2.0f);
-            g.setColour(juce::Colour(0xffc2c6c1));
+            const bool isVolume = slider.getTooltip() == "VOLUME";
+            g.setColour(isVolume ? juce::Colour(0xffc92f35) : juce::Colour(0xffc2c6c1));
             g.fillRoundedRectangle(cap, 2.0f);
-            g.setColour(juce::Colour(0xfff2f3ed));
+            g.setColour(isVolume ? juce::Colour(0xffff7770) : juce::Colour(0xfff2f3ed));
             g.drawLine(cap.getX() + 4.0f, cap.getY() + 2.0f,
                        cap.getRight() - 4.0f, cap.getY() + 2.0f, 1.0f);
         }
