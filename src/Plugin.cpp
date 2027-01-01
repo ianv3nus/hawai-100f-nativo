@@ -251,7 +251,7 @@ public:
         addAndMakeVisible(keys);
         setResizable(true, true);
         setSize(1800, 850);
-        setResizeLimits(1200, 760, 4000, 2600);
+        setResizeLimits(1200, 650, 4000, 2600);
     }
     void paint(juce::Graphics& g) override {
         g.fillAll(juce::Colour(0xff090c10));
