@@ -306,7 +306,14 @@ private:
             g.fillRoundedRectangle(track, 2.0f);
             g.setColour(juce::Colour(0xff8e9697));
             g.drawRoundedRectangle(track, 2.0f, 0.8f);
-            juce::Rectangle<float> cap(cx - 19.0f, pos - 6.0f, 38.0f, 12.0f);
+            g.setColour(juce::Colour(0xffc6cbc6).withAlpha(0.8f));
+            for (int i = 0; i <= 10; ++i) {
+                const float tickY = (float)y + 4.0f + ((float)h - 8.0f) * (float)i / 10.0f;
+                const float tickOuter = (i % 2 == 0) ? 25.0f : 22.0f;
+                g.drawLine(cx - tickOuter, tickY, cx - 18.0f, tickY, 0.8f);
+                g.drawLine(cx + 18.0f, tickY, cx + tickOuter, tickY, 0.8f);
+            }
+            juce::Rectangle<float> cap(cx - 17.0f, pos - 6.0f, 34.0f, 12.0f);
             g.setColour(juce::Colours::black.withAlpha(0.75f));
             g.fillRoundedRectangle(cap.translated(1.0f, 2.0f), 2.0f);
             const bool isVolume = slider.getTooltip() == "VOLUME";
