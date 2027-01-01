@@ -91,7 +91,7 @@ public:
         drawLegend(g, "DECAY", 390, 78, 72, 10);
         drawLegend(g, "ATTACK", 543, 78, 72, 10);
         drawLegend(g, "DECAY", 633, 78, 72, 10);
-        drawLegend(g, "RANGE", 765, 78, 72, 10);
+        drawLegend(g, "RANGE", 765, 74, 72, 10);
         drawLegend(g, "TUNE", 858, 78, 60, 10);
         drawLegend(g, "AUDIO IN", 955, 78, 55, 10);
         drawLegend(g, "NOISE", 1020, 78, 50, 10);
@@ -185,7 +185,7 @@ private:
         { "vcoEnv", "ENV 1", 935, 246, 64 },
         { "vcfLfo", "LFO", 1120, 246, 64 },
         { "vcfEnv", "ENV 1", 1205, 246, 64 },
-        { "vcfExp", "EXP. PEDAL", 1290, 242, 78 }
+        { "vcfExp", "EXP. PEDAL", 1290, 246, 64 }
     };
 
     // Only controls represented by physical switches are placed on the plate.
