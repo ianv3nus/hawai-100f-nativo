@@ -9,6 +9,59 @@ using hawai::Params;
 struct Choice { const char* id; const char* name; int Params::*field; juce::StringArray values; };
 struct Number { const char* id; const char* name; double Params::*field; float min, max, centre; };
 
+constexpr float jisAExponent = std::log(0.15f) / std::log(0.5f);
+float clamp01(float x) { return juce::jlimit(0.0f, 1.0f, x); }
+float jisATaper(float x) { return std::pow(clamp01(x), jisAExponent); }
+float attackFromNorm(float x, float lo, float hi) { return lo + (hi - lo) * jisATaper(x); }
+float attackToNorm(float v, float lo, float hi) {
+    return std::pow(clamp01((v - lo) / (hi - lo)), 1.0f / jisAExponent);
+}
+float exponentialFromNorm(float x, float lo, float hi) {
+    return lo * std::pow(hi / lo, clamp01(x));
+}
+float exponentialToNorm(float v, float lo, float hi) {
+    return clamp01(std::log(juce::jlimit(lo, hi, v) / lo) / std::log(hi / lo));
+}
+float hpfFromNorm(float x) {
+    constexpr float cap = 3.3e-9f, minR = 1000.0f, potR = 2000000.0f;
+    const float resistance = minR + potR * jisATaper(1.0f - clamp01(x));
+    return 1.0f / (2.0f * juce::MathConstants<float>::pi * resistance * cap);
+}
+float hpfToNorm(float hz) {
+    constexpr float cap = 3.3e-9f, minR = 1000.0f, potR = 2000000.0f;
+    const float minHz = 1.0f / (2.0f * juce::MathConstants<float>::pi * (minR + potR) * cap);
+    const float maxHz = 1.0f / (2.0f * juce::MathConstants<float>::pi * minR * cap);
+    const float resistance = 1.0f / (2.0f * juce::MathConstants<float>::pi * juce::jlimit(minHz, maxHz, hz) * cap);
+    return 1.0f - std::pow(clamp01((resistance - minR) / potR), 1.0f / jisAExponent);
+}
+juce::NormalisableRange<float> parameterRange(const Number& n) {
+    using Range = juce::NormalisableRange<float>;
+    const juce::String id(n.id);
+    if (id == "env1Attack" || id == "env2Attack" || id == "env1Decay" || id == "env2Decay") {
+        const float lo = n.min, hi = n.max;
+        return Range(lo, hi,
+            [lo, hi](float, float, float x) { return attackFromNorm(x, lo, hi); },
+            [lo, hi](float, float, float v) { return attackToNorm(v, lo, hi); },
+            [lo, hi](float, float, float v) { return juce::jlimit(lo, hi, v); });
+    }
+    if (id == "cutoff" || id == "lfoRate") {
+        const float lo = n.min, hi = n.max;
+        return Range(lo, hi,
+            [lo, hi](float, float, float x) { return exponentialFromNorm(x, lo, hi); },
+            [lo, hi](float, float, float v) { return exponentialToNorm(v, lo, hi); },
+            [lo, hi](float, float, float v) { return juce::jlimit(lo, hi, v); });
+    }
+    if (id == "hpf") {
+        return Range(n.min, n.max,
+            [](float, float, float x) { return hpfFromNorm(x); },
+            [](float, float, float v) { return hpfToNorm(v); },
+            [](float lo, float hi, float v) { return juce::jlimit(lo, hi, v); });
+    }
+    Range range(n.min, n.max);
+    if (n.centre > 0) range.setSkewForCentre(n.centre);
+    return range;
+}
+
 const std::vector<Choice>& choices() {
     static const std::vector<Choice> c {
         { "source", "Source", &Params::source, { "Audio In", "VCO", "Noise" } },
@@ -46,7 +99,7 @@ const std::vector<Number>& numbers() {
         { "env2Attack", "ENV II Attack (s)", &Params::env2Attack, 0.004f, 4.5f, 0.6f },
         { "env2Decay", "ENV II Decay (s)", &Params::env2Decay, 0.006f, 6.0f, 0.9f },
         { "vcaGain", "VCA Initial Gain", &Params::vcaInitialGain, 0, 1, 0.5f },
-        { "hpf", "HPF Cutoff (Hz)", &Params::hpfHz, 10, 16000, 400 },
+        { "hpf", "HPF Cutoff (Hz)", &Params::hpfHz, 10, 48228, 0 },
         { "mainsAmount", "Hum Amount", &Params::mainsAmount, 0, 1, 0.5f },
         { "volume", "Volume", &Params::masterVolume, 0, 1, 0.5f },
     };
@@ -59,8 +112,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout layout() {
     for (auto& c : choices())
         l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID { c.id, 1 }, c.name, c.values, d.*c.field));
     for (auto& n : numbers()) {
-        juce::NormalisableRange<float> range(n.min, n.max);
-        if (n.centre > 0) range.setSkewForCentre(n.centre);
+        auto range = parameterRange(n);
         l.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID { n.id, 1 }, n.name, range, (float) (d.*n.field),
             juce::AudioParameterFloatAttributes().withStringFromValueFunction(
                 [] (float v, int) { return juce::String(v, std::abs(v) >= 100 ? 0 : 3); })));
