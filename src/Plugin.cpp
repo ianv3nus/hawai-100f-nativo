@@ -131,6 +131,7 @@ public:
                          juce::PluginHostType::getPluginLoadedAs() == wrapperType_Standalone)
               .withOutput("Output", juce::AudioChannelSet::stereo(), true)),
           state(*this, nullptr, "hawai100f", layout()) {
+        for (auto& sample : scopeSamples) sample.store(0.0f, std::memory_order_relaxed);
         loadUserPresetBank();
         for (auto& c : choices()) choiceValues.push_back(state.getRawParameterValue(c.id));
         for (auto& n : numbers()) numberValues.push_back(state.getRawParameterValue(n.id));
@@ -585,7 +586,7 @@ public:
             constexpr int bins = 56, window = 256;
             const float barWidth = (float) area.getWidth() / (float) bins;
             for (int bin = 0; bin < bins; ++bin) {
-                const int k = 1 + (int) std::pow((float) (bin + 1) / (float) bins, 1.8f) * 120;
+                const int k = 1 + (int) (std::pow((float) (bin + 1) / (float) bins, 1.8f) * 120.0f);
                 double real = 0.0, imag = 0.0;
                 for (int n = 0; n < window; ++n) {
                     const float sample = samples[(size_t) (n * 4)] * (0.5f - 0.5f * std::cos(2.0f * juce::MathConstants<float>::pi * (float) n / (float) (window - 1)));
