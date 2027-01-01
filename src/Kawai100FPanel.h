@@ -4,7 +4,7 @@
 #include <memory>
 #include <vector>
 
-// Faithful, interactive recreation of the Kawai Synthesizer-100F front panel.
+// Native interactive recreation of the Kawai Synthesizer-100F front panel.
 // The keyboard is a separate JUCE MidiKeyboardComponent in Plugin.cpp.
 // All visible controls remain attached to the existing APVTS parameter IDs.
 class Kawai100FPanel final : public juce::Component
@@ -303,10 +303,10 @@ private:
 
     void drawSection(juce::Graphics& g, const juce::String& name, int x, int y, int w, int h)
     {
-        g.setColour(juce::Colour(0xff171b1d));
-        g.fillRoundedRectangle((float)x, (float)y, (float)w, (float)h, 2.0f);
-        g.setColour(juce::Colour(0xffaeb5b4));
-        g.drawRoundedRectangle((float)x, (float)y, (float)w, (float)h, 2.0f, 0.8f);
+        g.setColour(juce::Colour(0xff111416));
+        g.fillRect((float)x, (float)y, (float)w, (float)h);
+        g.setColour(juce::Colour(0xffc8ceca));
+        g.drawRect((float)x, (float)y, (float)w, (float)h, 1.0f);
         g.setColour(blue);
         
         g.setColour(juce::Colour(0xffe3e6e0));
