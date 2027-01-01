@@ -283,8 +283,8 @@ private:
             juce::Path arc;
             arc.addCentredArc(c.x, c.y, b.getWidth() * 0.5f, b.getHeight() * 0.5f,
                               0.0f, start, angle, true);
-            g.setColour(juce::Colour(0xff168ac5));
-            g.strokePath(arc, juce::PathStrokeType(3.0f));
+            g.setColour(juce::Colour(0xff899394));
+            g.strokePath(arc, juce::PathStrokeType(1.5f));
             juce::Path pointer;
             pointer.startNewSubPath(c.x, c.y);
             pointer.lineTo(c.x + std::sin(angle) * b.getWidth() * 0.34f,
