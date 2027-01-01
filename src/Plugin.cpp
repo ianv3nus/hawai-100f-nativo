@@ -453,6 +453,59 @@ private:
         renameButton { "Renombrar" }, deleteButton { "Eliminar" };
 };
 
+// These controls are exposed in the web version's lower settings strip.
+// They stay outside the hardware faceplate because they are circuit/model options.
+class CircuitPanel final : public juce::Component {
+public:
+    explicit CircuitPanel(juce::AudioProcessorValueTreeState& state) {
+        topology.addItem("Original", 1);
+        topology.addItem("470 ohm mod", 2);
+        mains.addItem("Sin zumbido", 3);
+        mains.addItem("220 V · 50 Hz", 1);
+        mains.addItem("100 V · 60 Hz", 2);
+        mainsAmount.setSliderStyle(juce::Slider::LinearHorizontal);
+        mainsAmount.setTextBoxStyle(juce::Slider::TextBoxRight, false, 64, 22);
+        mainsAmount.setRange(0.0, 1.0, 0.001);
+        antiClip.setButtonText("Limitador anti-clipping");
+        addAndMakeVisible(topology);
+        addAndMakeVisible(mains);
+        addAndMakeVisible(mainsAmount);
+        addAndMakeVisible(antiClip);
+        topologyAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(state, "topologyMode", topology);
+        mainsAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(state, "mainsMode", mains);
+        amountAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(state, "mainsAmount", mainsAmount);
+        limiterAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(state, "antiClip", antiClip);
+    }
+
+    void paint(juce::Graphics& g) override {
+        g.fillAll(juce::Colour(0xff10151b));
+        g.setColour(juce::Colour(0xffc8ceca));
+        g.setFont(juce::Font(juce::FontOptions(14.0f, juce::Font::bold)));
+        g.drawText("AJUSTES DE CIRCUITO", getLocalBounds().reduced(16).removeFromTop(28),
+                   juce::Justification::centredLeft);
+    }
+
+    void resized() override {
+        auto area = getLocalBounds().reduced(20);
+        area.removeFromTop(42);
+        topology.setBounds(area.removeFromTop(30).removeFromLeft(260));
+        area.removeFromTop(14);
+        mains.setBounds(area.removeFromTop(30).removeFromLeft(260));
+        area.removeFromTop(8);
+        mainsAmount.setBounds(area.removeFromTop(28).removeFromLeft(360));
+        area.removeFromTop(14);
+        antiClip.setBounds(area.removeFromTop(28).removeFromLeft(260));
+    }
+
+private:
+    juce::ComboBox topology, mains;
+    juce::Slider mainsAmount;
+    juce::ToggleButton antiClip;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> topologyAttachment, mainsAttachment;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> amountAttachment;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> limiterAttachment;
+};
+
 // The Sinte tab is a fully vector-drawn, interactive Kawai 100F control surface.
 // Every synth parameter is exposed on the faceplate and attached to the APVTS.
 // Pedalera, RV-4 and the MIDI keyboard remain available.
@@ -461,7 +514,7 @@ public:
     explicit HawaiEditor(HawaiProcessor& p)
         : AudioProcessorEditor(p), processor(p), controls(p.parameters()),
           keys(p.keyboard, juce::MidiKeyboardComponent::horizontalKeyboard),
-          pedals(p.effects), rack(p.effects), presets(p) {
+          pedals(p.effects), rack(p.effects), presets(p), circuit(p.parameters()) {
         const juce::Colour back(0xff10151b);
         keys.setAvailableRange(41, 77); // F2-F5: same 37-note range as the web version
         keys.setScrollButtonsVisible(false);
@@ -483,6 +536,7 @@ public:
         tabs.addTab("Pedalera", back, &pedals, false);
         tabs.addTab("RV-4", back, &rack, false);
         tabs.addTab("Presets", back, &presets, false);
+        tabs.addTab("Circuito", back, &circuit, false);
         addAndMakeVisible(tabs);
         addAndMakeVisible(keys);
         setResizable(true, true);
@@ -521,6 +575,7 @@ private:
     PedalPanel pedals;
     RackPanel rack;
     PresetPanel presets;
+    CircuitPanel circuit;
     juce::TabbedComponent tabs { juce::TabbedButtonBar::TabsAtTop };
 };
 
