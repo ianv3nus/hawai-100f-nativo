@@ -9,7 +9,7 @@ using hawai::Params;
 struct Choice { const char* id; const char* name; int Params::*field; juce::StringArray values; };
 struct Number { const char* id; const char* name; double Params::*field; float min, max, centre; };
 
-constexpr float jisAExponent = std::log(0.15f) / std::log(0.5f);
+const float jisAExponent = std::log(0.15f) / std::log(0.5f);
 float clamp01(float x) { return juce::jlimit(0.0f, 1.0f, x); }
 float jisATaper(float x) { return std::pow(clamp01(x), jisAExponent); }
 float attackFromNorm(float x, float lo, float hi) { return lo + (hi - lo) * jisATaper(x); }
