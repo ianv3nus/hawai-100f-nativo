@@ -130,6 +130,7 @@ public:
                          juce::PluginHostType::getPluginLoadedAs() == wrapperType_Standalone)
               .withOutput("Output", juce::AudioChannelSet::stereo(), true)),
           state(*this, nullptr, "hawai100f", layout()) {
+        loadUserPresetBank();
         for (auto& c : choices()) choiceValues.push_back(state.getRawParameterValue(c.id));
         for (auto& n : numbers()) numberValues.push_back(state.getRawParameterValue(n.id));
         antiClip = state.getRawParameterValue("antiClip");
@@ -213,10 +214,50 @@ public:
         for (auto& n : numbers()) set(n.id, (float) (p.*n.field));
     }
 
+    int getUserPresetCount() const { return userPresetBank.getNumChildren(); }
+    juce::String getUserPresetName(int index) const {
+        if (index < 0 || index >= userPresetBank.getNumChildren()) return {};
+        return userPresetBank.getChild(index).getProperty("name").toString();
+    }
+    void saveUserPreset(const juce::String& requestedName) {
+        const auto cleanName = requestedName.trim().isEmpty()
+            ? "Mi preset " + juce::String(userPresetBank.getNumChildren() + 1)
+            : requestedName.trim();
+        juce::ValueTree preset("PRESET");
+        preset.setProperty("name", cleanName, nullptr);
+        for (auto& c : choices()) preset.setProperty(c.id, (int) choiceValues[&c - choices().data()]->load(), nullptr);
+        for (size_t i = 0; i < numbers().size(); ++i)
+            preset.setProperty(numbers()[i].id, numberValues[i]->load(), nullptr);
+        userPresetBank.addChild(preset, 0, nullptr);
+        persistUserPresetBank();
+    }
+    void loadUserPreset(int index) {
+        if (index < 0 || index >= userPresetBank.getNumChildren()) return;
+        const auto preset = userPresetBank.getChild(index);
+        for (auto& c : choices()) {
+            if (preset.hasProperty(c.id)) set(c.id, (float) preset.getProperty(c.id));
+        }
+        for (auto& n : numbers()) {
+            if (preset.hasProperty(n.id)) set(n.id, (float) preset.getProperty(n.id));
+        }
+    }
+    void renameUserPreset(int index, const juce::String& requestedName) {
+        const auto cleanName = requestedName.trim();
+        if (index < 0 || index >= userPresetBank.getNumChildren() || cleanName.isEmpty()) return;
+        userPresetBank.getChild(index).setProperty("name", cleanName, nullptr);
+        persistUserPresetBank();
+    }
+    void deleteUserPreset(int index) {
+        if (index < 0 || index >= userPresetBank.getNumChildren()) return;
+        userPresetBank.removeChild(index, nullptr);
+        persistUserPresetBank();
+    }
+
     void getStateInformation(juce::MemoryBlock& data) override {
         auto tree = state.copyState();
         tree.setProperty("program", program, nullptr);
         tree.setProperty("fx", effects.getState(), nullptr);
+        if (auto bankXml = userPresetBank.createXml()) tree.setProperty("userPresets", bankXml->toString(), nullptr);
         if (auto xml = tree.createXml()) copyXmlToBinary(*xml, data);
     }
     void setStateInformation(const void* data, int size) override {
@@ -226,6 +267,14 @@ public:
                 program = juce::jlimit(0, hawai::NUM_PRESETS - 1, (int) tree.getProperty("program", 0));
                 const auto fxState = tree.getProperty("fx").toString();
                 if (fxState.isNotEmpty()) effects.call("setState", { fxState });
+                const auto bankXmlText = tree.getProperty("userPresets").toString();
+                if (auto bankXml = juce::XmlDocument::parse(bankXmlText)) {
+                    auto restoredBank = juce::ValueTree::fromXml(*bankXml);
+                    if (restoredBank.hasType("USER_PRESETS")) {
+                        userPresetBank = restoredBank;
+                        persistUserPresetBank();
+                    }
+                }
                 state.replaceState(tree);
             }
     }
@@ -238,6 +287,22 @@ public:
     juce::AudioProcessorValueTreeState& parameters() noexcept { return state; }
 
 private:
+    juce::File userPresetFile() const {
+        return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
+            .getChildFile("Hawai100F").getChildFile("user-presets.xml");
+    }
+    void loadUserPresetBank() {
+        const auto file = userPresetFile();
+        if (auto xml = juce::XmlDocument::parse(file)) {
+            auto loaded = juce::ValueTree::fromXml(*xml);
+            if (loaded.hasType("USER_PRESETS")) userPresetBank = loaded;
+        }
+    }
+    void persistUserPresetBank() {
+        const auto file = userPresetFile();
+        file.getParentDirectory().createDirectory();
+        if (auto xml = userPresetBank.createXml()) file.replaceWithText(xml->toString());
+    }
     Params current() const {
         Params p;
         for (size_t i = 0; i < choiceValues.size(); ++i) p.*choices()[i].field = juce::roundToInt(choiceValues[i]->load());
@@ -257,6 +322,7 @@ private:
     }
 
     juce::AudioProcessorValueTreeState state;
+    juce::ValueTree userPresetBank { "USER_PRESETS" };
     std::vector<std::atomic<float>*> choiceValues, numberValues;
     std::atomic<float>* antiClip = nullptr;
     hawai::Voice voice;
