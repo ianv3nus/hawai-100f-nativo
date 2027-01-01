@@ -2,6 +2,7 @@
 #include "Limiter.h"
 #include "Presets.h"
 #include "fx/Effects.h"
+#include <array>
 
 namespace {
 using hawai::Params;
@@ -197,6 +198,7 @@ public:
                 if (outs == 1) buffer.setSample(0, start + n, 0.5f * (l + r));
                 else { buffer.setSample(0, start + n, l); buffer.setSample(1, start + n, r); }
             }
+            pushScopeSamples(buffer, start, count);
         }
         while (event != midi.cend()) { handle((*event).getMessage()); ++event; }
     }
@@ -302,8 +304,25 @@ public:
     juce::MidiKeyboardState keyboard;
     fx::Effects effects;
     juce::AudioProcessorValueTreeState& parameters() noexcept { return state; }
+    void copyScopeSamples(std::array<float, 1024>& destination) const {
+        const int write = scopeWritePosition.load(std::memory_order_acquire);
+        for (int i = 0; i < 1024; ++i)
+            destination[(size_t) i] = scopeSamples[(size_t) ((write + i) & 1023)].load(std::memory_order_relaxed);
+    }
+    bool isModifiedTopology() const { return choiceValues.size() > 5 && choiceValues[5]->load() > 0.5f; }
 
 private:
+    void pushScopeSamples(const juce::AudioBuffer<float>& buffer, int start, int count) {
+        int write = scopeWritePosition.load(std::memory_order_relaxed);
+        const int channels = buffer.getNumChannels();
+        for (int i = 0; i < count; ++i) {
+            const float left = buffer.getSample(0, start + i);
+            const float right = channels > 1 ? buffer.getSample(1, start + i) : left;
+            scopeSamples[(size_t) write].store(0.5f * (left + right), std::memory_order_relaxed);
+            write = (write + 1) & 1023;
+        }
+        scopeWritePosition.store(write, std::memory_order_release);
+    }
     juce::File userPresetFile() const {
         return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
             .getChildFile("Hawai100F").getChildFile("user-presets.xml");
@@ -340,6 +359,8 @@ private:
 
     juce::AudioProcessorValueTreeState state;
     juce::ValueTree userPresetBank { "USER_PRESETS" };
+    std::array<std::atomic<float>, 1024> scopeSamples {};
+    std::atomic<int> scopeWritePosition { 0 };
     std::vector<std::atomic<float>*> choiceValues, numberValues;
     std::atomic<float>* antiClip = nullptr;
     hawai::Voice voice;
@@ -520,6 +541,78 @@ private:
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> amountAttachment;
 };
 
+// Lightweight output monitor with the same waveform / spectrum switch as the web scope.
+class ScopePanel final : public juce::Component, private juce::Timer {
+public:
+    explicit ScopePanel(HawaiProcessor& p) : processor(p) {
+        addAndMakeVisible(modeButton);
+        modeButton.onClick = [this] {
+            fftMode = !fftMode;
+            modeButton.setButtonText(fftMode ? "FFT" : "ONDA");
+            repaint();
+        };
+        startTimerHz(15);
+    }
+
+    void paint(juce::Graphics& g) override {
+        auto area = getLocalBounds().reduced(14);
+        g.fillAll(juce::Colour(0xff090c10));
+        g.setColour(juce::Colour(0xffc8ceca));
+        g.setFont(juce::Font(juce::FontOptions(14.0f, juce::Font::bold)));
+        g.drawText("MONITOR DE AUDIO", area.removeFromTop(28), juce::Justification::centredLeft);
+        area.removeFromTop(8);
+        g.setColour(juce::Colour(0xff19212b));
+        for (int i = 1; i < 4; ++i) {
+            const float y = area.getY() + area.getHeight() * (float) i / 4.0f;
+            g.drawHorizontalLine((int) y, (float) area.getX(), (float) area.getRight());
+        }
+        g.drawHorizontalLine(area.getCentreY(), (float) area.getX(), (float) area.getRight());
+
+        std::array<float, 1024> samples {};
+        processor.copyScopeSamples(samples);
+        const auto trace = processor.isModifiedTopology()
+            ? juce::Colour(0xff34d399) : juce::Colour(0xff46b2e8);
+        g.setColour(trace);
+        if (!fftMode) {
+            juce::Path path;
+            for (int i = 0; i < 1024; ++i) {
+                const float x = (float) area.getX() + (float) i * (float) area.getWidth() / 1023.0f;
+                const float y = (float) area.getCentreY() - juce::jlimit(-1.0f, 1.0f, samples[(size_t) i]) * (float) area.getHeight() * 0.44f;
+                if (i == 0) path.startNewSubPath(x, y); else path.lineTo(x, y);
+            }
+            g.strokePath(path, juce::PathStrokeType(1.8f));
+        } else {
+            constexpr int bins = 56, window = 256;
+            const float barWidth = (float) area.getWidth() / (float) bins;
+            for (int bin = 0; bin < bins; ++bin) {
+                const int k = 1 + (int) std::pow((float) (bin + 1) / (float) bins, 1.8f) * 120;
+                double real = 0.0, imag = 0.0;
+                for (int n = 0; n < window; ++n) {
+                    const float sample = samples[(size_t) (n * 4)] * (0.5f - 0.5f * std::cos(2.0f * juce::MathConstants<float>::pi * (float) n / (float) (window - 1)));
+                    const float phase = 2.0f * juce::MathConstants<float>::pi * (float) k * (float) n / (float) window;
+                    real += sample * std::cos(phase);
+                    imag -= sample * std::sin(phase);
+                }
+                const float magnitude = juce::jlimit(0.0f, 1.0f, (float) (std::sqrt(real * real + imag * imag) / 128.0));
+                const float height = magnitude * (float) area.getHeight();
+                g.fillRect((float) area.getX() + (float) bin * barWidth,
+                           (float) area.getBottom() - height,
+                           juce::jmax(1.0f, barWidth - 1.0f), height);
+            }
+        }
+    }
+
+    void resized() override {
+        modeButton.setBounds(getWidth() - 78, 14, 64, 24);
+    }
+
+private:
+    void timerCallback() override { if (isShowing()) repaint(); }
+    HawaiProcessor& processor;
+    juce::TextButton modeButton { "ONDA" };
+    bool fftMode = false;
+};
+
 // The Sinte tab is a fully vector-drawn, interactive Kawai 100F control surface.
 // Every synth parameter is exposed on the faceplate and attached to the APVTS.
 // Pedalera, RV-4 and the MIDI keyboard remain available.
@@ -528,7 +621,7 @@ public:
     explicit HawaiEditor(HawaiProcessor& p)
         : AudioProcessorEditor(p), processor(p), controls(p.parameters()),
           keys(p.keyboard, juce::MidiKeyboardComponent::horizontalKeyboard),
-          pedals(p.effects), rack(p.effects), presets(p), circuit(p.parameters()) {
+          pedals(p.effects), rack(p.effects), presets(p), circuit(p.parameters()), scope(p) {
         const juce::Colour back(0xff10151b);
         keys.setAvailableRange(41, 77); // F2-F5: same 37-note range as the web version
         keys.setScrollButtonsVisible(false);
@@ -551,6 +644,7 @@ public:
         tabs.addTab("RV-4", back, &rack, false);
         tabs.addTab("Presets", back, &presets, false);
         tabs.addTab("Circuito", back, &circuit, false);
+        tabs.addTab("Monitor", back, &scope, false);
         addAndMakeVisible(tabs);
         addAndMakeVisible(keys);
         setResizable(true, true);
@@ -590,6 +684,7 @@ private:
     RackPanel rack;
     PresetPanel presets;
     CircuitPanel circuit;
+    ScopePanel scope;
     juce::TabbedComponent tabs { juce::TabbedButtonBar::TabsAtTop };
 };
 
